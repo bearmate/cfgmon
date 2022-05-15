@@ -1,0 +1,11 @@
+[package]
+name = "ddc"
+version = "0.1.0"
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[dependencies]
+ddc-ci = { path = "../ddc-ci" }
+ddc-adl = { path = "../ddc-adl" }
+ddc-win32 = { path = "../ddc-win32" }

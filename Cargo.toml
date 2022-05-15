@@ -5,16 +5,19 @@ edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
-[dependencies]
-structopt = "0.3"
-mccs-caps = "0.1.0"
-mccs-db = "0.1.0"
-mccs = "0.1.0"
-
-[dependencies.windows]
-version = "0.36"
-features = [
-    "Win32_Devices_Display",
-    "Win32_Foundation",
-    "Win32_Graphics_Gdi"
+[workspace]
+members = [
+    "crates/adl-sys",
+    "crates/ddc",
+    "crates/ddc-ci",
+    "crates/ddc-adl",
+    "crates/ddc-win32",
+    "crates/mccs",
 ]
+
+[dependencies]
+anyhow = "1.0"
+structopt = "0.3"
+ddc = { path = "./crates/ddc" }
+mccs = { path = "./crates/mccs" }
+

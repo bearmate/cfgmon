@@ -1,0 +1,906 @@
+- code: 0x00
+  versions:
+  - 22
+  name: Code Page
+  type: rw
+  function: t
+- code: 0x01
+  versions:
+  - 22
+  name: Degauss
+  type: wo
+  function: nc
+- code: 0x02
+  versions:
+  - 22
+  name: New Control Value
+  type: rw
+  function: nc
+- code: 0x03
+  versions:
+  - 22
+  name: Soft Controls
+  type: ro
+  function: nc
+- code: 0x04
+  versions:
+  - 22
+  name: Restore Factory Defaults
+  type: wo
+  function: nc
+- code: 0x05
+  versions:
+  - 22
+  name: Restore Factory Luminance / Contrast Defaults
+  type: wo
+  function: nc
+- code: 0x06
+  versions:
+  - 22
+  name: Restore Factory Geometry Defaults
+  type: wo
+  function: nc
+- code: 0x08
+  versions:
+  - 22
+  name: Restore Factory Color Defaults
+  type: wo
+  function: nc
+- code: 0x0A
+  versions:
+  - 22
+  name: Restore Factory TV Defaults
+  type: wo
+  function: nc
+- code: 0x0B
+  versions:
+  - 22
+  name: User Color Temperature Increment
+  type: ro
+  function: nc
+- code: 0x0C
+  versions:
+  - 22
+  name: User Color Temperature
+  type: rw
+  function: c
+- code: 0x0E
+  versions:
+  - 22
+  name: Clock
+  type: rw
+  function: c
+- code: 0x10
+  versions:
+  - 22
+  name: Luminance
+  type: rw
+  function: c
+- code: 0x11
+  versions:
+  - 22
+  name: Flesh Tone Enhancement
+  type: rw
+  function: nc
+- code: 0x12
+  versions:
+  - 22
+  name: Contrast
+  type: rw
+  function: c
+- code: 0x14
+  versions:
+  - 22
+  name: Select Color Preset
+  type: rw
+  function: nc
+- code: 0x16
+  versions:
+  - 22
+  name: Video Gain (Drive) Red
+  type: rw
+  function: c
+- code: 0x17
+  versions:
+  - 22
+  name: User Color Vision Compensation
+  type: rw
+  function: c
+- code: 0x18
+  versions:
+  - 22
+  name: Video Gain (Drive) Green
+  type: rw
+  function: c
+- code: 0x1A
+  versions:
+  - 22
+  name: Video Gain (Drive) Blue
+  type: rw
+  function: c
+- code: 0x1C
+  versions:
+  - 22
+  name: Focus
+  type: rw
+  function: c
+- code: 0x1E
+  versions:
+  - 22
+  name: Auto Setup
+  type: rw
+  function: nc
+- code: 0x1F
+  versions:
+  - 22
+  name: Auto Color Setup
+  type: rw
+  function: nc
+- code: 0x20
+  versions:
+  - 22
+  name: Horizontal Position (Phase)
+  type: rw
+  function: c
+- code: 0x22
+  versions:
+  - 22
+  name: Horizontal Size
+  type: rw
+  function: c
+- code: 0x24
+  versions:
+  - 22
+  name: Horizontal Pincushion
+  type: rw
+  function: c
+- code: 0x26
+  versions:
+  - 22
+  name: Horizontal Pincushion Balance
+  type: rw
+  function: c
+- code: 0x28
+  versions:
+  - 22
+  name: Horizontal Convergence RB
+  type: rw
+  function: c
+- code: 0x29
+  versions:
+  - 22
+  name: Horizontal Convergence MG
+  type: rw
+  function: c
+- code: 0x2A
+  versions:
+  - 22
+  name: Horizontal Linearity
+  type: rw
+  function: c
+- code: 0x2C
+  versions:
+  - 22
+  name: Horizontal Linearity Balance
+  type: rw
+  function: c
+- code: 0x2E
+  versions:
+  - 22
+  name: Gray Scale Expansion
+  type: rw
+  function: nc
+- code: 0x30
+  versions:
+  - 22
+  name: Vertical Position (Phase)
+  type: rw
+  function: c
+- code: 0x32
+  versions:
+  - 22
+  name: Vertical Size
+  type: rw
+  function: c
+- code: 0x34
+  versions:
+  - 22
+  name: Vertical Pincushion
+  type: rw
+  function: c
+- code: 0x36
+  versions:
+  - 22
+  name: Vertical Pincushion Balance
+  type: rw
+  function: c
+- code: 0x38
+  versions:
+  - 22
+  name: Vertical Convergence RB
+  type: rw
+  function: c
+- code: 0x39
+  versions:
+  - 22
+  name: Vertical Convergence MG
+  type: rw
+  function: c
+- code: 0x3A
+  versions:
+  - 22
+  name: Vertical Linearity
+  type: rw
+  function: c
+- code: 0x3C
+  versions:
+  - 22
+  name: Vertical Linearity Balance
+  type: rw
+  function: c
+- code: 0x3E
+  versions:
+  - 22
+  name: Clock Phase
+  type: rw
+  function: c
+- code: 0x40
+  versions:
+  - 22
+  name: Horizontal Parallelogram
+  type: rw
+  function: c
+- code: 0x41
+  versions:
+  - 22
+  name: Vertical Parallelogram
+  type: rw
+  function: c
+- code: 0x42
+  versions:
+  - 22
+  name: Horizontal Keystone
+  type: rw
+  function: c
+- code: 0x43
+  versions:
+  - 22
+  name: Vertical Keystone
+  type: rw
+  function: c
+- code: 0x44
+  versions:
+  - 22
+  name: Rotation
+  type: rw
+  function: c
+- code: 0x46
+  versions:
+  - 22
+  name: Top Corner Flare
+  type: rw
+  function: c
+- code: 0x48
+  versions:
+  - 22
+  name: Top Corner Hook
+  type: rw
+  function: c
+- code: 0x4A
+  versions:
+  - 22
+  name: Bottom Corner Flare
+  type: rw
+  function: c
+- code: 0x4C
+  versions:
+  - 22
+  name: Bottom Corner Hook
+  type: rw
+  function: c
+- code: 0x52
+  versions:
+  - 22
+  name: Active Control
+  type: ro
+  function: nc
+- code: 0x54
+  versions:
+  - 22
+  name: Performance Preservation
+  type: rw
+  function: nc
+- code: 0x56
+  versions:
+  - 22
+  name: Horizontal Moiré
+  type: rw
+  function: c
+- code: 0x58
+  versions:
+  - 22
+  name: Vertical Moiré
+  type: rw
+  function: c
+- code: 0x59
+  versions:
+  - 22
+  name: 6 Axis Saturation Control Red
+  type: rw
+  function: c
+- code: 0x5A
+  versions:
+  - 22
+  name: 6 Axis Saturation Control Yellow
+  type: rw
+  function: c
+- code: 0x5B
+  versions:
+  - 22
+  name: 6 Axis Saturation Control Green
+  type: rw
+  function: c
+- code: 0x5C
+  versions:
+  - 22
+  name: 6 Axis Saturation Control Cyan
+  type: rw
+  function: c
+- code: 0x5D
+  versions:
+  - 22
+  name: 6 Axis Saturation Control Blue
+  type: rw
+  function: c
+- code: 0x5E
+  versions:
+  - 22
+  name: 6 Axis Saturation Control Magenta
+  type: rw
+  function: c
+- code: 0x60
+  versions:
+  - 22
+  name: Input Select
+  type: rw
+  function: nc
+- code: 0x62
+  versions:
+  - 22
+  name: Audio Speaker Volume
+  type: rw
+  function: nc
+- code: 0x63
+  versions:
+  - 22
+  name: Speaker Select
+  type: rw
+  function: nc
+- code: 0x64
+  versions:
+  - 22
+  name: Audio Microphone Volume
+  type: rw
+  function: c
+- code: 0x65
+  versions:
+  - 22
+  name: Audio Jack Connection Status
+  type: ro
+  function: nc
+- code: 0x66
+  versions:
+  - 22
+  name: Ambient Light Sensor
+  type: rw
+  function: nc
+- code: 0x6B
+  versions:
+  - 22
+  name: Backlight Level White
+  type: rw
+  function: c
+- code: 0x6C
+  versions:
+  - 22
+  name: Video Black Level Red
+  type: rw
+  function: c
+- code: 0x6D
+  versions:
+  - 22
+  name: Backlight Level Red
+  type: rw
+  function: c
+- code: 0x6E
+  versions:
+  - 22
+  name: Video Black Level Green
+  type: rw
+  function: c
+- code: 0x6F
+  versions:
+  - 22
+  name: Backlight Level Green
+  type: rw
+  function: c
+- code: 0x70
+  versions:
+  - 22
+  name: Video Black Level Blue
+  type: rw
+  function: c
+- code: 0x71
+  versions:
+  - 22
+  name: Backlight Level Blue
+  type: rw
+  function: c
+- code: 0x72
+  versions:
+  - 22
+  name: Gamma
+  type: rw
+  function: nc
+- code: 0x73
+  versions:
+  - 22
+  name: LUT Size
+  type: ro
+  function: t
+- code: 0x74
+  versions:
+  - 22
+  name: Single Point LUT Operation
+  type: rw
+  function: t
+- code: 0x75
+  versions:
+  - 22
+  name: Block LUT Operation
+  type: rw
+  function: t
+- code: 0x76
+  versions:
+  - 22
+  name: Remote Procedure Call
+  type: wo
+  function: t
+- code: 0x78
+  versions:
+  - 22
+  name: Display Identification Data Operation
+  type: ro
+  function: t
+- code: 0x7C
+  versions:
+  - 22
+  name: Adjust Zoom
+  type: rw
+  function: c
+- code: 0x82
+  versions:
+  - 22
+  name: Horizontal Mirror (Flip)
+  type: rw
+  function: nc
+- code: 0x84
+  versions:
+  - 22
+  name: Vertical Mirror (Flip)
+  type: rw
+  function: nc
+- code: 0x86
+  versions:
+  - 22
+  name: Display Scaling
+  type: rw
+  function: nc
+- code: 0x87
+  versions:
+  - 22
+  name: Sharpness
+  type: rw
+  function: c
+- code: 0x88
+  versions:
+  - 22
+  name: Velocity Scan Modulation
+  type: rw
+  function: c
+- code: 0x8A
+  versions:
+  - 22
+  name: Color Saturation
+  type: rw
+  function: c
+- code: 0x8B
+  versions:
+  - 22
+  name: TV-Channel Up/Down
+  type: rw
+  function: c
+- code: 0x8C
+  versions:
+  - 22
+  name: TV-Sharpness
+  type: rw
+  function: c
+- code: 0x8D
+  versions:
+  - 22
+  name: Audio Mute / Screen Blank
+  type: rw
+  function: nc
+- code: 0x8E
+  versions:
+  - 22
+  name: TV-Contrast
+  type: rw
+  function: c
+- code: 0x8F
+  versions:
+  - 22
+  name: Audio Treble
+  type: rw
+  function: nc
+- code: 0x90
+  versions:
+  - 22
+  name: Hue
+  type: rw
+  function: c
+- code: 0x91
+  versions:
+  - 22
+  name: Audio Bass
+  type: rw
+  function: nc
+- code: 0x92
+  versions:
+  - 22
+  name: TV-Black Level / Luminance
+  type: rw
+  function: c
+- code: 0x93
+  versions:
+  - 22
+  name: Audio Balance L/R
+  type: rw
+  function: nc
+- code: 0x94
+  versions:
+  - 22
+  name: Audio Processor Mode
+  type: rw
+  function: nc
+- code: 0x95
+  versions:
+  - 22
+  name: Window Position (TL_X)
+  type: rw
+  function: c
+- code: 0x96
+  versions:
+  - 22
+  name: Window Position (TL_Y)
+  type: rw
+  function: c
+- code: 0x97
+  versions:
+  - 22
+  name: Window Position (BR_X)
+  type: rw
+  function: c
+- code: 0x98
+  versions:
+  - 22
+  name: Window Position (BR_Y)
+  type: rw
+  function: c
+- code: 0x9A
+  versions:
+  - 22
+  name: Window Background
+  type: rw
+  function: c
+- code: 0x9B
+  versions:
+  - 22
+  name: 6 Axis Hue Control Red
+  type: rw
+  function: c
+- code: 0x9C
+  versions:
+  - 22
+  name: 6 Axis Hue Control Yellow
+  type: rw
+  function: c
+- code: 0x9D
+  versions:
+  - 22
+  name: 6 Axis Hue Control Green
+  type: rw
+  function: c
+- code: 0x9E
+  versions:
+  - 22
+  name: 6 Axis Hue Control Cyan
+  type: rw
+  function: c
+- code: 0x9F
+  versions:
+  - 22
+  name: 6 Axis Hue Control Blue
+  type: rw
+  function: c
+- code: 0xA0
+  versions:
+  - 22
+  name: 6 Axis Hue Control Magenta
+  type: rw
+  function: c
+- code: 0xA2
+  versions:
+  - 22
+  name: Auto Setup On / Off
+  type: wo
+  function: nc
+- code: 0xA4
+  versions:
+  - 22
+  name: Window Mask Control
+  type: rw
+  function: t
+- code: 0xA5
+  versions:
+  - 22
+  name: Window Select
+  type: rw
+  function: c
+- code: 0xA6
+  versions:
+  - 22
+  name: Window Size
+  type: rw
+  function: c
+- code: 0xA7
+  versions:
+  - 22
+  name: Window Transparency
+  type: rw
+  function: c
+- code: 0xAA
+  versions:
+  - 22
+  name: Screen Orientation
+  type: ro
+  function: nc
+- code: 0xAC
+  versions:
+  - 22
+  name: Horizontal Frequency
+  type: ro
+  function: c
+- code: 0xAE
+  versions:
+  - 22
+  name: Vertical Frequency
+  type: ro
+  function: c
+- code: 0xB0
+  versions:
+  - 22
+  name: Settings
+  type: wo
+  function: nc
+- code: 0xB2
+  versions:
+  - 22
+  name: Flat Panel Sub-Pixel Layout
+  type: ro
+  function: nc
+- code: 0xB4
+  versions:
+  - 22
+  name: Source Timing Mode
+  type: rw
+  function: t
+- code: 0xB5
+  versions:
+  - 22
+  name: Source Color Coding
+  type: wo
+  function: nc
+- code: 0xB6
+  versions:
+  - 22
+  name: Display Technology Type
+  type: ro
+  function: nc
+- code: 0xB7
+  versions:
+  - 22
+  name: Monitor Status
+  type: ro
+  function: nc
+- code: 0xB8
+  versions:
+  - 22
+  name: Packet Count
+  type: rw
+  function: c
+- code: 0xB9
+  versions:
+  - 22
+  name: Monitor X Origin
+  type: rw
+  function: c
+- code: 0xBA
+  versions:
+  - 22
+  name: Monitor Y Origin
+  type: rw
+  function: c
+- code: 0xBB
+  versions:
+  - 22
+  name: Header Error Count
+  type: rw
+  function: c
+- code: 0xBC
+  versions:
+  - 22
+  name: Body CRC Error Count
+  type: rw
+  function: c
+- code: 0xBD
+  versions:
+  - 22
+  name: Client ID
+  type: rw
+  function: c
+- code: 0xBE
+  versions:
+  - 22
+  name: Link Control
+  type: rw
+  function: nc
+- code: 0xC0
+  versions:
+  - 22
+  name: Display Usage Time
+  type: ro
+  function: c
+- code: 0xC2
+  versions:
+  - 22
+  name: Display Descriptor Length
+  type: ro
+  function: c
+- code: 0xC3
+  versions:
+  - 22
+  name: Transmit Display Descriptor
+  type: rw
+  function: t
+- code: 0xC4
+  versions:
+  - 22
+  name: Enable Display of Display Descriptor
+  type: rw
+  function: nc
+- code: 0xC6
+  versions:
+  - 22
+  name: Application Enable Key
+  type: ro
+  function: nc
+- code: 0xC7
+  versions:
+  - 22
+  name: Disable Enable Key
+  type: wo
+  function: nc
+- code: 0xC8
+  versions:
+  - 22
+  name: Display Controler ID
+  type: ro
+  function: nc
+- code: 0xC9
+  versions:
+  - 22
+  name: Display Firmware Level
+  type: ro
+  function: c
+- code: 0xCA
+  versions:
+  - 22
+  name: OSD / Button Control
+  type: rw
+  function: nc
+- code: 0xCC
+  versions:
+  - 22
+  name: OSD Language
+  type: rw
+  function: nc
+- code: 0xCD
+  versions:
+  - 22
+  name: Status Indicators (Host)
+  type: rw
+  function: nc
+- code: 0xCE
+  versions:
+  - 22
+  name: Auxiliary Display Size
+  type: ro
+  function: nc
+- code: 0xCF
+  versions:
+  - 22
+  name: Auxiliary Display Data
+  type: wo
+  function: t
+- code: 0xD0
+  versions:
+  - 22
+  name: Output Select
+  type: rw
+  function: nc
+- code: 0xD2
+  versions:
+  - 22
+  name: Assert Tag
+  type: rw
+  function: t
+- code: 0xD7
+  versions:
+  - 22
+  name: Auxiliary Power Output
+  type: rw
+  function: nc
+- code: 0xDE
+  versions:
+  - 22
+  name: Scratch Pad
+  type: rw
+  function: nc
+- code: 0xDA
+  versions:
+  - 22
+  name: Scan Mode
+  type: rw
+  function: nc
+- code: 0xD4
+  versions:
+  - 22
+  name: Stereo Video Mode
+  type: rw
+  function: nc
+- code: 0xD6
+  versions:
+  - 22
+  name: Power Mode
+  type: rw
+  function: nc
+- code: 0xDB
+  versions:
+  - 22
+  name: Image Mode
+  type: rw
+  function: nc
+- code: 0xDC
+  versions:
+  - 22
+  name: Display Application
+  type: rw
+  function: nc
+- code: 0xDF
+  versions:
+  - 22
+  name: VCP Version
+  type: ro
+  function: nc
