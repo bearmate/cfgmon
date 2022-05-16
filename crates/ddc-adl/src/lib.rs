@@ -121,7 +121,7 @@ impl Monitor {
     }
     fn display(&self) -> usize {
         // TODO: is this the correct index?
-        self.display.displayID.iDisplayPhysicalIndex as usize
+        self.display.displayID.iDisplayLogicalIndex as usize
     }
 
     pub fn get_capabilities(&self) -> Result<Vec<u8>> {
@@ -140,6 +140,9 @@ impl Monitor {
 
             msg[6] = Self::checksum(&msg[0..6]);
 
+            // msg = [0x6E, 0x51, 0x83, 0xF3, 0x00, 0x00, 0x4F]
+            //        dst   src   len   cmd   ofsh  ofsl  chk
+
             self.adl
                 .get_ddc_block_access(&mut msg, None, adapter, display)?;
 
@@ -148,13 +151,22 @@ impl Monitor {
             self.adl
                 .get_ddc_block_access(&mut [0x6F], Some(&mut buf), adapter, display)?;
 
+            // buf = [0x6E, 0x9D, 0xE3, 0x00, 0x00, 0x28, 0x70, 0x72, 0x6F, 0x74, 0x28, 0x6D, 0x6F,
+            //        dst   src/len/op? ofsh  ofsl  (     p     r     o     t     (     m     o
+            //
+            //        0x6E, 0x69, 0x74, 0x6F, 0x72, 0x29, 0x74, 0x79, 0x70, 0x65, 0x28, 0x4C, 0x43,
+            //        n     i     t     o     r     )     t     y     p     e     (     l     c
+            //
+            //        0x44, 0x29, 0x6D, 0x6F, 0x64, 0x28, 0x6E, 0x9D, 0xE3, 0x00]
+            //        d     )     m     o     d     ??    ??    ??    ??    ??
+
             let len = buf[2]; // this seems to be on buf[1] and way too high?
 
             if len == 0 {
                 break;
             }
 
-            assert!(buf[3] == 0xE3); // this seems to be on buf[3]
+            assert!(buf[3] == 0xE3); // this fails! seems to be on buf[3]
             assert!(len >= 3 && len <= 35);
 
             offset += len as u16;
