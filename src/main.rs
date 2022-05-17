@@ -210,6 +210,8 @@ fn cfgmon_list_monitors() -> Result<()> {
             continue;
         };
 
+        println!("- Capabilities: {}", caps);
+
         let caps = Capabilities::parse(&caps).context("Capability string could not be parsed")?;
 
         display_monitor_capabilities(&caps);
@@ -296,3 +298,43 @@ fn parse_num(s: &str) -> Option<u8> {
         s.parse().ok()
     }
 }
+
+// cfgmon list
+//
+// Display 0: XV272U
+// - Adapter: AMD Radeon RX 6800
+// - Adapter Display: \\.\DISPLAY1
+// - Adapter Driver: \Registry\Machine\System\CurrentControlSet\Control\Video\{CDC2A0FD-25FE-11EC-9F6E-806E6F6E6963}\0000
+// - Adapter PnP ID: PCI\VEN_1002&DEV_73BF&SUBSYS_67051EAE&REV_C3\6&17227D54&0&00000019
+// - Adapter UDID: PCI_VEN_1002&DEV_73BF&SUBSYS_67051EAE&REV_C3_6&17227D54&0&00000019A
+// - Capabilities: (prot(monitor)
+//                  type(LCD)
+//                  model(ACER XV272U P)
+//                  cmds(01 02 03 07 0C E3 F3)
+//                  vcp(04 10 12 14(05 06 08 0B) 16 18 1A 59 5A 5B 5C 5D 5E 60(0F 11 12)62 9B 9C 9D 9E 9F A0 D6 E0(00 04 05 06) E1(00 01 02)E2(00 01 02 03 05 06 07 0B 10 11 12)E3 E4 E5 E7(00 01 02) E8(00 01 02 03 04))
+//                  mswhql(1)
+//                  asset_eep(40)
+//                  mccs_ver(2.2))
+// - DDC/CI: MCCS Version 2.2
+// - Protocol: monitor
+// - Model: ACER XV272U P
+// - Microsoft Windows Hardware Quality Lab Test: true
+//
+// Display 1: FS2333
+// - Adapter: AMD Radeon RX 6800
+// - Adapter Display: \\.\DISPLAY1
+// - Adapter Driver: \Registry\Machine\System\CurrentControlSet\Control\Video\{CDC2A0FD-25FE-11EC-9F6E-806E6F6E6963}\0000
+// - Adapter PnP ID: PCI\VEN_1002&DEV_73BF&SUBSYS_67051EAE&REV_C3\6&17227D54&0&00000019
+// - Adapter UDID: PCI_VEN_1002&DEV_73BF&SUBSYS_67051EAE&REV_C3_6&17227D54&0&00000019A
+// - Capabilities: (prot(monitor)
+//                  type(LCD)
+//                  model(FS333)
+//                  cmds(01 02 03 07 0C E3 F3)
+//                  vp(02 04 08 10 12 14(01 02 03 0405 06 08 09) 16 18 1A 62 8A 90 6 C0 DF E0 E1)
+//                  mswhql(1)
+//                  mccs?_ve2.0))
+// Error: Capability string could not be parsed
+//
+// Caused by:
+//     IsA
+// error: process didn't exit successfully: `target\debug\cfgmon.exe list` (exit code: 1)

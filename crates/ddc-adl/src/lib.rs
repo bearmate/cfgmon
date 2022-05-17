@@ -196,6 +196,12 @@ impl ddc_ci::CommandInterface for Monitor {
             .get_capabilities()
             .map_err(|err| ddc_ci::Error::System(Box::new(err)))?;
 
+        for byte in &mut caps {
+            if !byte.is_ascii() || *byte == 0 {
+                *byte = b'?';
+            }
+        }
+
         caps.push(b'\0');
 
         Ok(CString::from_vec_with_nul(caps)
