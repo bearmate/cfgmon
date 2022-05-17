@@ -160,21 +160,31 @@ impl Monitor {
             //        0x44, 0x29, 0x6D, 0x6F, 0x64, 0x28, 0x6E, 0x9D, 0xE3, 0x00]
             //        d     )     m     o     d     ??    ??    ??    ??    ??
 
-            let len = buf[2]; // this seems to be on buf[1] and way too high?
+            let len = (buf[1] & 0b0111_1111) - 3; // 3: op, ofsh, ofsl
 
             if len == 0 {
                 break;
             }
 
-            assert!(buf[3] == 0xE3); // this fails! seems to be on buf[3]
+            assert!(buf[2] == 0xE3);
             assert!(len >= 3 && len <= 35);
 
             offset += len as u16;
 
-            for &byte in buf.iter().skip(6).take(len as usize) {
+            for &byte in buf.iter().skip(5).take(len as usize) {
                 caps.push(byte);
             }
         }
+
+        // \xff: error during transmission? verify checksum?
+        //
+        // caps = (prot(monitor)
+        //         type(LCD)
+        //         model(FS333)
+        //         cmds(01 02 03 07 0C E3 F3)
+        //         v\xffp(02 04 08 10 12 14(01 02 03 005 06 08 09) 16 18 1A 62 8A 90 6 C0 DF E0 E1)
+        //         mswhql(1)
+        //         mccs_ver2.0))
 
         Ok(caps)
     }
@@ -182,9 +192,11 @@ impl Monitor {
 
 impl ddc_ci::CommandInterface for Monitor {
     fn get_supported_controls(&self) -> ddc_ci::Result<String> {
-        let caps = self
+        let mut caps = self
             .get_capabilities()
             .map_err(|err| ddc_ci::Error::System(Box::new(err)))?;
+
+        caps.push(b'\0');
 
         Ok(CString::from_vec_with_nul(caps)
             .expect("Failed to convert capability string to CString")
