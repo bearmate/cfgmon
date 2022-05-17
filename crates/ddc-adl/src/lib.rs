@@ -14,6 +14,10 @@ pub enum SystemError {
     WindowsError(#[from] windows::core::Error),
     #[error("An ADL error has occured in the ADL backend")]
     AdlError(#[from] AdlError),
+    #[error("Failed to get valid response after 5 retries")]
+    InvalidResponse,
+    #[error("Monitor responded with invalid capacity string")]
+    InvalidCapacityString(#[from] std::ffi::FromVecWithNulError),
 }
 
 pub type Result<T> = std::result::Result<T, SystemError>;
@@ -34,6 +38,8 @@ impl AdlBackend {
     }
 
     pub fn get_monitors(&self) -> Result<Vec<Monitor>> {
+        // TODO: find a better way to collect monitors + adapters
+
         let mut monitors = Vec::new();
 
         let num_of_adapters = self.adl.get_number_of_adapters()?;
@@ -52,11 +58,19 @@ impl AdlBackend {
                     continue;
                 }
 
-                monitors.push(Monitor {
+                let monitor = Monitor {
                     adl: self.adl.clone(),
                     adapter: adapter.clone(),
                     display: display,
-                })
+                };
+
+                if monitors
+                    .iter()
+                    .find(|mon: &&Monitor| mon.display() == monitor.display())
+                    .is_none()
+                {
+                    monitors.push(monitor);
+                }
             }
         }
 
@@ -131,17 +145,21 @@ impl Monitor {
         let display = self.display();
 
         let mut msg = [0x6E, 0x51, 0x83, 0xF3, 0x00, 0x00, 0x00];
-        let mut buf = [0; 36];
+        let mut buf = [0; 38];
         let mut offset = 0u16;
 
+        let mut retries = 0;
+        const MAX_RETRIES: u8 = 5;
+
         loop {
+            if retries == MAX_RETRIES {
+                return Err(SystemError::InvalidResponse);
+            }
+
             msg[4] = ((offset >> 8) & 0xFF) as u8;
             msg[5] = ((offset >> 0) & 0xFF) as u8;
 
             msg[6] = Self::checksum(&msg[0..6]);
-
-            // msg = [0x6E, 0x51, 0x83, 0xF3, 0x00, 0x00, 0x4F]
-            //        dst   src   len   cmd   ofsh  ofsl  chk
 
             self.adl
                 .get_ddc_block_access(&mut msg, None, adapter, display)?;
@@ -151,40 +169,54 @@ impl Monitor {
             self.adl
                 .get_ddc_block_access(&mut [0x6F], Some(&mut buf), adapter, display)?;
 
-            // buf = [0x6E, 0x9D, 0xE3, 0x00, 0x00, 0x28, 0x70, 0x72, 0x6F, 0x74, 0x28, 0x6D, 0x6F,
-            //        dst   src/len/op? ofsh  ofsl  (     p     r     o     t     (     m     o
-            //
-            //        0x6E, 0x69, 0x74, 0x6F, 0x72, 0x29, 0x74, 0x79, 0x70, 0x65, 0x28, 0x4C, 0x43,
-            //        n     i     t     o     r     )     t     y     p     e     (     l     c
-            //
-            //        0x44, 0x29, 0x6D, 0x6F, 0x64, 0x28, 0x6E, 0x9D, 0xE3, 0x00]
-            //        d     )     m     o     d     ??    ??    ??    ??    ??
+            let [dst, len, op, offset_hi, offset_lo, ..] = buf;
 
-            let len = (buf[1] & 0b0111_1111) - 3; // 3: op, ofsh, ofsl
+            // 35
+            let len = len & 0b0111_1111; // first bit seems to always be set, but not part of length?
+            let len = len.wrapping_sub(3); // reduce to length of the capability string
+
+            if dst != 0x6E
+                || op != 0xE3
+                || offset != ((offset_hi as u16) << 8 | (offset_lo as u16) << 0)
+                || len > 32
+            {
+                // one of the fields is invalid, retry
+                retries += 1;
+                continue;
+            }
+
+            let checksum_pos = 2 /* dst, len */ + 3 /* op, ofsh, ofsl */ + len as usize;
+            let checksum = buf[checksum_pos];
+
+            // the checksum needs to be verified with the virtual host address: 0x50
+            // we already stored the original checksum, so we can overwrite it
+            buf[checksum_pos] = 0x50;
+
+            if checksum != Self::checksum(&buf[0..(checksum_pos + 1)]) {
+                // invalid checksum, retry
+                retries += 1;
+                continue;
+            }
 
             if len == 0 {
+                // capability string is completed
                 break;
             }
 
-            assert!(buf[2] == 0xE3);
-            assert!(len >= 3 && len <= 35);
+            // validation was successfull: reset retry-attempts
+            retries = 0;
 
-            offset += len as u16;
+            // do not include checksum in data
+            let data = &buf[5.. /* dst, len, op, ofsh, ofsl */];
+            let data = &data[..len as usize];
 
-            for &byte in buf.iter().skip(5).take(len as usize) {
+            for &byte in data {
                 caps.push(byte);
             }
-        }
 
-        // \xff: error during transmission? verify checksum?
-        //
-        // caps = (prot(monitor)
-        //         type(LCD)
-        //         model(FS333)
-        //         cmds(01 02 03 07 0C E3 F3)
-        //         v\xffp(02 04 08 10 12 14(01 02 03 005 06 08 09) 16 18 1A 62 8A 90 6 C0 DF E0 E1)
-        //         mswhql(1)
-        //         mccs_ver2.0))
+            // add length to offset for requesting the next part
+            offset += len as u16;
+        }
 
         Ok(caps)
     }
@@ -196,18 +228,12 @@ impl ddc_ci::CommandInterface for Monitor {
             .get_capabilities()
             .map_err(|err| ddc_ci::Error::System(Box::new(err)))?;
 
-        for byte in &mut caps {
-            if !byte.is_ascii() || *byte == 0 {
-                *byte = b'?';
-            }
-        }
-
         caps.push(b'\0');
 
         Ok(CString::from_vec_with_nul(caps)
-            .expect("Failed to convert capability string to CString")
+            .map_err(|err| ddc_ci::Error::System(Box::new(SystemError::from(err))))?
             .into_string()
-            .expect("Failed to convert capabilities to UTF-8 string"))
+            .unwrap())
     }
 
     fn get_max(&self, _code: ddc_ci::VcpCode) -> ddc_ci::Result<u32> {
