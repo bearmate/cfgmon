@@ -171,7 +171,6 @@ impl Monitor {
 
             let [dst, len, op, offset_hi, offset_lo, ..] = buf;
 
-            // 35
             let len = len & 0b0111_1111; // first bit seems to always be set, but not part of length?
             let len = len.wrapping_sub(3); // reduce to length of the capability string
 
