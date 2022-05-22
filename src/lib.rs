@@ -35,30 +35,12 @@ fn str_eq_lc(lhs: &str, rhs: &str) -> bool {
 #[derive(Debug)]
 pub struct Capabilities {
     caps: mccs::Capabilities,
-    vcps: Vec<VcpCode>,
 }
 
 impl Capabilities {
     pub fn parse(caps: &[u8]) -> std::io::Result<Self> {
         let caps = mccs::caps::parse_capabilities(caps)?;
-
-        let mut vcps = Vec::new();
-
-        for cmd in &caps.commands {
-            if !vcps.contains(cmd) {
-                vcps.push(*cmd)
-            }
-        }
-
-        for (vcp, _) in &caps.vcp_features {
-            if !vcps.contains(vcp) {
-                vcps.push(*vcp)
-            }
-        }
-
-        vcps.sort();
-
-        Ok(Capabilities { caps, vcps })
+        Ok(Capabilities { caps })
     }
 
     pub fn version(&self) -> Option<Version> {
@@ -66,7 +48,7 @@ impl Capabilities {
     }
 
     pub fn vcps<'a>(&'a self) -> impl Iterator<Item = VcpCode> + 'a {
-        self.vcps.iter().map(|vcp| *vcp)
+        self.caps.vcp_features.iter().map(|(&code, _)| code)
     }
 
     pub fn find(&self, feature: &str, db: Option<&Database>) -> Option<VcpCode> {
@@ -130,7 +112,7 @@ impl Capabilities {
     }
 
     pub fn supports(&self, code: VcpCode) -> bool {
-        self.caps.commands.contains(&code) || self.caps.vcp_features.contains_key(&code)
+        self.caps.vcp_features.contains_key(&code)
     }
 
     pub fn protocol(&self) -> Option<&Protocol> {
@@ -141,6 +123,52 @@ impl Capabilities {
     }
     pub fn ms_whql(&self) -> Option<bool> {
         self.caps.ms_whql.map(|val| val != 0)
+    }
+
+    pub fn cmds_as_string(&self) -> String {
+        let s = self.caps.commands.iter().fold(String::new(), |s, cmd| {
+            if s.is_empty() {
+                format!("{:02X}", cmd)
+            } else {
+                format!("{}, {:02X}", s, cmd)
+            }
+        });
+
+        format!("[{}]", s)
+    }
+
+    pub fn vcps_as_string(&self) -> String {
+        let s = self
+            .caps
+            .vcp_features
+            .iter()
+            .fold(String::new(), |s, (vcp, description)| {
+                let vcp_as_string = || {
+                    let values = description
+                        .values
+                        .iter()
+                        .fold(String::new(), |s, (val, _)| {
+                            if s.is_empty() {
+                                format!("{:02X}", val)
+                            } else {
+                                format!("{}, {:02X}", s, val)
+                            }
+                        });
+                    if values.is_empty() {
+                        format!("{:02X}", vcp)
+                    } else {
+                        format!("{:02X}({})", vcp, values)
+                    }
+                };
+
+                if s.is_empty() {
+                    format!("{}", vcp_as_string())
+                } else {
+                    format!("{}, {}", s, vcp_as_string())
+                }
+            });
+
+        format!("[{}]", s)
     }
 }
 

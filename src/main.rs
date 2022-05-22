@@ -191,6 +191,9 @@ fn display_monitor_capabilities(caps: &Capabilities) {
     if let Some(ms_whql) = caps.ms_whql() {
         println!("- Microsoft Windows Hardware Quality Lab Test: {}", ms_whql);
     }
+
+    println!("- Commands: {}", caps.cmds_as_string());
+    println!("- Features: {}", caps.vcps_as_string());
 }
 
 fn cfgmon_list_monitors() -> Result<()> {
@@ -241,7 +244,7 @@ fn cfgmon_list_vcps(monitor: String) -> Result<()> {
                 "[Unknown]"
             }
         });
-        println!("|-- {}: {}", code, name);
+        println!("|-- 0x{:02X}: {}", code, name);
     }
 
     Ok(())
