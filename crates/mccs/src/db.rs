@@ -1,7 +1,8 @@
 use std::{collections::BTreeMap, io::Read};
 
-use super::Version;
 use serde::{Deserialize, Serialize};
+
+use mccs_ci::Version;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub enum VcpType {
@@ -30,6 +31,7 @@ pub struct VcpCommand {
     pub name: String,
     pub r#type: VcpType,
     pub function: VcpFunction,
+    pub description: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

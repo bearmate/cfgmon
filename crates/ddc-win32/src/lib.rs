@@ -1,18 +1,17 @@
-use std::ffi::{CString, OsStr, OsString};
-use std::os::windows::prelude::*;
+use std::ffi::{OsStr, OsString};
 
-use ddc_ci::{CommandInterface, Result, VcpCode};
+use ddc_ci::{SyncPolarity, TimingMessage, VcpCode, VcpCodeType, VcpFeatureReply, VcpValue};
 
-use windows::Win32::Devices::Display::{
-    CapabilitiesRequestAndCapabilitiesReply, DestroyPhysicalMonitor, GetCapabilitiesStringLength,
-    GetNumberOfPhysicalMonitorsFromHMONITOR, GetPhysicalMonitorsFromHMONITOR,
-    GetVCPFeatureAndVCPFeatureReply, SetVCPFeature, PHYSICAL_MONITOR,
-};
-use windows::Win32::Foundation::{BOOL, HANDLE, LPARAM, RECT};
-use windows::Win32::Graphics::Gdi::{EnumDisplayMonitors, HDC, HMONITOR};
+use windows::core::HRESULT;
+
+use win32::{PhysicalMonitor, MC_MOMENTARY, MC_SET_PARAMETER, MC_VCP_CODE_TYPE};
+
+mod win32;
 
 #[derive(Debug)]
-struct SystemError(windows::core::Error);
+pub struct SystemError(windows::core::Error);
+
+pub type Result<T> = std::result::Result<T, SystemError>;
 
 impl std::fmt::Display for SystemError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -28,82 +27,9 @@ impl From<SystemError> for ddc_ci::Error {
     }
 }
 
-fn get_display_monitors() -> windows::core::Result<Vec<DisplayMonitor>> {
-    unsafe extern "system" fn monitor_enum_proc(
-        monitor: HMONITOR,
-        _: HDC,
-        _: *mut RECT,
-        lparam: LPARAM,
-    ) -> BOOL {
-        let monitors: &mut Vec<DisplayMonitor> = std::mem::transmute(lparam);
-        monitors.push(DisplayMonitor(monitor));
-        true.into()
-    }
-
-    let mut monitors: Vec<DisplayMonitor> = Vec::new();
-
-    unsafe {
-        let lparam: LPARAM = std::mem::transmute(&mut monitors);
-        EnumDisplayMonitors(None, std::ptr::null_mut(), Some(monitor_enum_proc), lparam).ok()?;
-    }
-
-    Ok(monitors)
-}
-
-#[derive(Debug)]
-#[repr(transparent)]
-struct DisplayMonitor(HMONITOR);
-
-impl DisplayMonitor {
-    fn physical_monitors(&self) -> windows::core::Result<Vec<Monitor>> {
-        unsafe {
-            let mut number = 0;
-            BOOL(GetNumberOfPhysicalMonitorsFromHMONITOR(self.0, &mut number)).ok()?;
-
-            let mut monitors = Vec::new();
-            monitors.resize(number as usize, PHYSICAL_MONITOR::default());
-            BOOL(GetPhysicalMonitorsFromHMONITOR(self.0, &mut monitors)).ok()?;
-
-            let monitors = monitors
-                .iter()
-                .map(|monitor| {
-                    let handle = monitor.hPhysicalMonitor;
-
-                    let mut description = [0u16; 128];
-                    let ptr = monitor as *const PHYSICAL_MONITOR as *const u8;
-                    let ptr = ptr.offset(std::mem::size_of::<HANDLE>() as isize) as *const u16;
-                    for i in 0..128 {
-                        description[i] = ptr.offset(i as isize).read_unaligned();
-                    }
-
-                    let description = match description[..].iter().position(|c| *c == 0) {
-                        Some(len) => OsString::from_wide(&description[0..len]),
-                        None => OsString::from_wide(&description[0..]),
-                    };
-
-                    Monitor {
-                        monitor: PhysicalMonitor(handle),
-                        description,
-                    }
-                })
-                .collect();
-
-            Ok(monitors)
-        }
-    }
-}
-
-#[derive(Debug)]
-#[repr(transparent)]
-struct PhysicalMonitor(HANDLE);
-
-impl Drop for PhysicalMonitor {
-    fn drop(&mut self) {
-        unsafe {
-            BOOL(DestroyPhysicalMonitor(self.0))
-                .ok()
-                .expect("Failed to destroy physical monitor handle")
-        }
+impl From<windows::core::Error> for SystemError {
+    fn from(err: windows::core::Error) -> Self {
+        SystemError(err)
     }
 }
 
@@ -114,109 +40,129 @@ pub struct Monitor {
 }
 
 impl Monitor {
-    fn handle(&self) -> HANDLE {
-        self.monitor.0
-    }
-
     pub fn description(&self) -> &OsStr {
         &self.description
     }
-}
 
-impl CommandInterface for Monitor {
-    fn get_supported_controls(&self) -> Result<String> {
-        let buffer = unsafe {
-            let mut cap_str_len = 0;
-            BOOL(GetCapabilitiesStringLength(self.handle(), &mut cap_str_len))
-                .ok()
-                .map_err(|err| SystemError(err))?;
+    pub fn get_vcp_feature(&self, code: VcpCode) -> Result<Option<VcpFeatureReply>> {
+        let mut code_type = MC_VCP_CODE_TYPE::default();
+        let mut current_value = 0;
+        let mut max_value = 0;
 
-            let mut buffer = vec![0; cap_str_len as usize];
-            BOOL(CapabilitiesRequestAndCapabilitiesReply(
-                self.handle(),
-                &mut buffer,
-            ))
-            .ok()
-            .map_err(|err| SystemError(err))?;
+        if let Err(err) = self.monitor.get_vcp_feature_and_vcp_feature_reply(
+            code,
+            Some(&mut code_type),
+            Some(&mut current_value),
+            Some(&mut max_value),
+        ) {
+            // could not find any officially documented error codes
+            // testing seems to indicate: /* 0x80072584 */
+            if err.code() == HRESULT(-2147015292) {
+                Ok(None)
+            } else {
+                Err(err.into())
+            }
+        } else {
+            let code_type = match code_type {
+                MC_SET_PARAMETER => VcpCodeType::SetParameter,
+                MC_MOMENTARY => VcpCodeType::Momentary,
+                _ => unreachable!("Invalid VCP code type reported by Win32 API"),
+            };
+            let current_value = current_value as u16;
+            let maximum_value = max_value as u16;
 
-            buffer
+            Ok(Some(VcpFeatureReply {
+                code_type,
+                maximum_value,
+                current_value,
+            }))
+        }
+    }
+
+    pub fn set_vcp_feature(&self, code: VcpCode, value: VcpValue) -> Result<()> {
+        self.monitor
+            .set_vcp_feature(code, value as u32)
+            .map_err(|err| err.into())
+    }
+
+    pub fn request_capabilities(&self) -> Result<Vec<u8>> {
+        let caps = self.monitor.get_capabilities_string()?;
+        Ok(caps)
+    }
+
+    pub fn save_current_settings(&self) -> Result<()> {
+        self.monitor
+            .save_current_settings()
+            .map_err(|err| err.into())
+    }
+
+    pub fn get_timing_report(&self) -> Result<TimingMessage> {
+        let report = self.monitor.get_timing_report()?;
+
+        let sync_freq_out_of_range = (report.bTimingStatusByte & 0b1000_0000) != 0;
+        let unstable_count = (report.bTimingStatusByte & 0b0100_0000) != 0;
+        let horizontal_sync_polarity = if (report.bTimingStatusByte & 0b0000_0010) != 0 {
+            SyncPolarity::Positive
+        } else {
+            SyncPolarity::Negative
         };
+        let vertical_sync_polarity = if (report.bTimingStatusByte & 0b0000_0001) != 0 {
+            SyncPolarity::Positive
+        } else {
+            SyncPolarity::Negative
+        };
+        let horizontal_frequency = report.dwHorizontalFrequencyInHZ as u16;
+        let vertical_frequency = report.dwVerticalFrequencyInHZ as u16;
 
-        Ok(CString::from_vec_with_nul(buffer)
-            .expect("Monitor send invalid capability string")
-            .into_string()
-            .expect("Capability string is not valid UTF-8"))
-    }
-
-    fn get_max(&self, code: VcpCode) -> Result<u32> {
-        let mut value = 0;
-
-        unsafe {
-            BOOL(GetVCPFeatureAndVCPFeatureReply(
-                self.handle(),
-                code,
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                &mut value,
-            ))
-            .ok()
-            .map_err(|err| SystemError(err))?;
-        }
-
-        Ok(value)
-    }
-
-    fn get_possible(&self, _: VcpCode) -> Result<Vec<u32>> {
-        Err(ddc_ci::Error::NotSupported(
-            "Unable to query possible values in Win32",
-        ))
-    }
-
-    fn get_current(&self, code: VcpCode) -> Result<u32> {
-        let mut value = 0;
-
-        unsafe {
-            BOOL(GetVCPFeatureAndVCPFeatureReply(
-                self.handle(),
-                code,
-                std::ptr::null_mut(),
-                &mut value,
-                std::ptr::null_mut(),
-            ))
-            .ok()
-            .map_err(|err| SystemError(err))?;
-        }
-
-        Ok(value)
-    }
-
-    fn set_current(&self, code: VcpCode, value: u32) -> Result<()> {
-        Ok(unsafe {
-            BOOL(SetVCPFeature(self.handle(), code, value))
-                .ok()
-                .map_err(|err| SystemError(err))?;
+        Ok(TimingMessage {
+            sync_freq_out_of_range,
+            unstable_count,
+            horizontal_sync_polarity,
+            vertical_sync_polarity,
+            horizontal_frequency,
+            vertical_frequency,
         })
     }
+}
 
-    fn get_edid(&self) -> Result<Vec<u8>> {
-        Err(ddc_ci::Error::NotSupported("Unable to get edid in Win32"))
+impl ddc_ci::CommandInterface for Monitor {
+    fn get_vcp_feature(&self, code: VcpCode) -> ddc_ci::Result<Option<VcpFeatureReply>> {
+        let reply = Monitor::get_vcp_feature(self, code)?;
+        Ok(reply)
     }
 
-    fn get_control_relation(&self, _: VcpCode) -> Result<Vec<VcpCode>> {
+    fn set_vcp_feature(&self, code: VcpCode, value: VcpValue) -> ddc_ci::Result<()> {
+        Monitor::set_vcp_feature(self, code, value).map_err(|err| err.into())
+    }
+
+    fn save_current_settings(&self) -> ddc_ci::Result<()> {
+        Monitor::save_current_settings(self).map_err(|err| err.into())
+    }
+
+    fn request_capabilities(&self) -> ddc_ci::Result<Vec<u8>> {
+        let caps = Monitor::request_capabilities(self)?;
+        Ok(caps)
+    }
+
+    fn get_timing_report(&self) -> ddc_ci::Result<TimingMessage> {
+        Monitor::get_timing_report(self).map_err(|err| err.into())
+    }
+
+    fn read_table(&self, _: VcpCode) -> ddc_ci::Result<Vec<u8>> {
         Err(ddc_ci::Error::NotSupported(
-            "Unable to query control relations in Win32",
+            "Win32 Backend does not support table VCP commands",
         ))
     }
 
-    fn get_table(&self, _: VcpCode) -> Result<Vec<u8>> {
+    fn write_table(&self, _: VcpCode, _: &[u8]) -> ddc_ci::Result<()> {
         Err(ddc_ci::Error::NotSupported(
-            "Unable to get table VCP command values in Win32",
+            "Win32 Backend does not support table VCP commands",
         ))
     }
 
-    fn set_table(&self, _: u8, _: &[u32]) -> Result<()> {
+    fn get_edid_data(&self) -> ddc_ci::Result<Vec<u8>> {
         Err(ddc_ci::Error::NotSupported(
-            "Unable to set table VCP command values in Win32",
+            "Win32 Backend does not support querying edid data",
         ))
     }
 }
@@ -224,9 +170,12 @@ impl CommandInterface for Monitor {
 pub fn get_monitors() -> windows::core::Result<Vec<Monitor>> {
     let mut monitors = Vec::new();
 
-    for display_monitor in get_display_monitors()? {
-        for monitor in display_monitor.physical_monitors()? {
-            monitors.push(monitor);
+    for display_monitor in win32::get_display_monitors()? {
+        for (monitor, description) in display_monitor.physical_monitors()? {
+            monitors.push(Monitor {
+                monitor,
+                description,
+            });
         }
     }
 

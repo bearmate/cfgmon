@@ -101,6 +101,7 @@ dependencies = [
  "anyhow",
  "ddc",
  "mccs 0.1.0",
+ "once_cell",
  "structopt",
 ]
 
@@ -278,8 +279,7 @@ version = "0.1.0"
 dependencies = [
  "mccs 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "mccs-caps",
- "serde",
- "serde_yaml",
+ "mccs-db",
 ]
 
 [[package]]
@@ -299,6 +299,15 @@ checksum = "d9766b1345aec53f3f1781797e31f7367a8c53871a0e30214d8372fe2ccbe3ce"
 dependencies = [
  "mccs 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "nom 3.2.1",
+]
+
+[[package]]
+name = "mccs-db"
+version = "0.1.0"
+dependencies = [
+ "mccs 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "serde",
+ "serde_yaml",
 ]
 
 [[package]]
@@ -340,6 +349,12 @@ dependencies = [
  "memchr 2.5.0",
  "minimal-lexical",
 ]
+
+[[package]]
+name = "once_cell"
+version = "1.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "87f3e037eac156d1775da914196f0f37741a274155e34a0b7e427c35d2a2ecb9"
 
 [[package]]
 name = "peeking_take_while"

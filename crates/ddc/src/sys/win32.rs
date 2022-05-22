@@ -21,8 +21,8 @@ impl MonitorInterface for Monitor {
 pub struct Backend;
 
 impl Backend {
-    pub fn init() -> Self {
-        Backend
+    pub fn init() -> Result<Self> {
+        Ok(Backend)
     }
 
     pub fn monitors(&self) -> Result<Vec<Monitor>> {

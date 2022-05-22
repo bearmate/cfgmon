@@ -1,0 +1,1441 @@
+- code: 0x00
+  name: Code Page
+  type: rw
+  function: t
+  description: >-
+    READ:
+    Returns the Code Page ID number Byte SL.
+
+    WRITE:
+    Sets the Code Page ID number.
+    |----------------------------------------|
+    | Byte: SL  |                            |
+    |-----------|----------------------------|
+    | 0x00      | Default (BASE) Code Page   |
+    | 0x01-0xDF | Reserved                   |
+    | 0xE0-0xFF | Factory Defined Code Pages |
+    |-----------|----------------------------|
+    | Bytes: SH,|                            |
+    | ML, MH... |                            |
+    |----------------------------------------|
+    | 0x00      | All other values reserved  |
+    |----------------------------------------|
+
+    VCP Code 0x00 has been undefined and must be ignored, in all
+    MCCS versions prior to version 2.2 including version 3.0! 
+
+    Starting with this revision VCP 0x00 shall be set to 0x00 until
+    otherwise defined in a future revision:
+
+    Code Pages 0x01 thru 0xDF are reserved and values in this range
+    shall be considered invalid.
+
+    Code Pages 0xE0 thru 0xFF may be used for Factory code
+    definitions and values in this range may be supported by factory
+    applications.
+
+    On power up or display reset, the value of VCP 0x00 shall be set
+    to 0x00.
+
+    NOTE:
+    This and future MCCS versions:
+
+    This VCP code can extend the number of available VCP
+    commands beyond those on code page 0x00 by declaring new
+    code pages.
+
+    In such a case the capabilities string will include 0x00 followed
+    by XX XX XX... indicating the additional active code pages.
+
+    To access VCP codes on page 1 the host must first write the
+    value 01 h to VCP 0x00. The host can verify the current code page
+    # by reading a value of 0x01 at VCP 0x00. To return to access the
+    (base) VCP codes on page 0, the host must write 0x00 to VCP
+    0x00.
+
+    If no additional code pages are defined, the value of VCP 0x00
+    shall read 0x00 and shall not change if written to by the host.
+    Multiple applications must verify the code page before changing
+    VCP code values.
+- code: 0x01
+  name: Degauss
+  type: wo
+  function: nc
+- code: 0x02
+  name: New Control Value
+  type: rw
+  function: nc
+- code: 0x03
+  name: Soft Controls
+  type: ro
+  function: nc
+- code: 0x04
+  name: Restore Factory Defaults
+  type: wo
+  function: nc
+  description: >-
+    Restore all factory presets including luminance / contrast,
+    geometry, color and TV defaults.
+
+    Any non-zero value causes defaults to be restored.
+    A value of zero must be ignored
+- code: 0x05
+  name: Restore Factory Luminance / Contrast Defaults
+  type: wo
+  function: nc
+  description: >-
+    Restores factory defaults for luminance and contrast
+    adjustments.
+
+    Any non-zero value causes defaults to be restored.
+    A value of zero must be ignored.
+- code: 0x06
+  name: Restore Factory Geometry Defaults
+  type: wo
+  function: nc
+  description: >-
+    Restore factory defaults for geometry adjustments.
+    Any non-zero value causes defaults to be restored.
+    A value of zero must be ignored.
+- code: 0x08
+  name: Restore Factory Color Defaults
+  type: wo
+  function: nc
+  description: >-
+    Restore factory defaults for color settings.
+    Any non-zero value causes defaults to be restored.
+    A value of zero must be ignored.
+- code: 0x0A
+  name: Restore Factory TV Defaults
+  type: wo
+  function: nc
+  description: >-
+    Restore factory defaults for TV functions.
+    Any non-zero value causes defaults to be restored.
+    A value of zero must be ignored.
+- code: 0x0B
+  name: User Color Temperature Increment
+  type: ro
+  function: nc
+  description: >-
+    In Version 2.2 forward, except Version 3.0, VCP 0x0C defines the
+    User Color Temperature when selected using VCP 0x14.
+
+    Setting 0x14 to User 1, 2, or 3, recalls values for and enables VCP
+    codes 0x0B and 0x0C.
+
+    Sets the minimum increment in which the display can adjust the
+    color temperature.
+
+    Color temperature increment.
+    |---------------------------------------|
+    | Bytes: SH SL  |                       |
+    | 0x0000        | Invalid               |
+    | 0x0001-0x1388 | 1 to 5000°K Increment |
+    | ≥ 0x1389      | Invalid               |
+    |---------------------------------------|
+
+    Values of 0 and > 5000 are invalid and must be ignored.
+- code: 0x0C
+  name: User Color Temperature
+  type: rw
+  function: c
+  description: >-
+    In Version 2.2 forward, except Version 3.0, VCP codes 0x0B and 0x0C
+    define the User Color Temperature when selected using VCP 0x14.
+
+    If the display is unable to achieve the requested color temperature,
+    then it must move to the closest possible temperature.
+
+    A value of 0 must be treated as a request for a color temperature of
+    3000K. Values greater than 0 must be used as a multiplier of the
+    color temperature increment (read using VCP 0x0B) and the result
+    added to the base value of 3000K
+    
+    Example:
+    If VCP 0x0B returns a value of 50K and VCP code 0x0C sends a
+    value of 50 (decimal) then the display must interpret this as a
+    request to adjust the color temperature to 5500K
+    (3000 + (50 * 50)) K = 5500K
+
+    NOTE:
+    Applications using this function are recommended to read the actual
+    color temperature after using this command and taking appropriate
+    action.
+
+    This control is only recommended if the display can produce a
+    continuously (at defined increment, see VCP code 0x0B) variable
+    color temperature.
+- code: 0x0E
+  name: Clock
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the video
+    sampling clock frequency
+- code: 0x10
+  name: Luminance
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the
+    Luminance of the image.
+- code: 0x11
+  name: Flesh Tone Enhancement
+  type: rw
+  function: nc
+  description: >-
+    This control allows for selection of contrast enhancement
+    algorithms. A possible value is selected by setting the
+    corresponding bit = 1.
+
+    On a write a bit set = 1 in the SH-SL bytes must select the required
+    level of enhancement.
+
+    NOTE: setting more than one bit = 1 is invalid and must be ignored
+    by the display.
+
+    On a read the MH-ML bytes contain the flags corresponding to
+    those functions that are supported by the display. The SH-SL bytes
+    contain the bit field with the appropriate bit set to indicate the
+    current status of the display.
+
+    The following table defines the SH byte, and the MH byte for read
+    operations only.
+    |---------------|-----------------------------------------|
+    | Byte: SH / MH |                                         |
+    |---------------|-----------------------------------------|
+    | Bit 7         | No enhancement,                         |
+    | Bit 6         | Enhancement 1: Enhancement except for   |
+    |               | automatically detected regions of “skin |
+    |               | tone”                                   |
+    | Bit 5         | Enhancement 2: Enhancement including    |
+    |               | “skin tone” regions                     |
+    | Bit 4         | Demo mode: Enhancement is applied to    |
+    |               | part of the displayed image only        |
+    | Bit 3         | User mode                               |
+    | Bits 2-0      | Reserved, do not use                    |
+    |----------------------------------------------------------
+    
+    The following table defines the SL byte and the ML byte for read
+    operations only.
+    |---------------|-----------------------------------------|
+    | Byte: SL / ML |                                         |
+    |---------------|-----------------------------------------|
+    | Bits 7-0      | Reserved, do not use                    |
+    |---------------------------------------------------------|
+- code: 0x12
+  name: Contrast
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the
+    Contrast of the image.
+
+    NOTE:
+    1) The actual range of contrast over which this control applies is
+    defined by the manufacturer.
+
+    2) Care should be taken to avoid the situation where the contrast
+    ratio approaches 0 ... this may be non-recoverable since user will
+    not be able to see the image.
+- code: 0x13
+  name: Backlight Control
+  type: rw
+  function: c
+  description: >-
+    Caution:
+    This VCP code has been deprecated.
+
+    It must NOT be implemented in new designs!
+
+    Support for separate Backlight Level controls are provided by VCP
+    codes 0x6B 0x6D 0x6F and 0x71.
+
+    The following description of this VCP in versions prior to V2.2 is
+    provided for reference ONLY!
+
+    Increasing (decreasing) this value in the SL byte will increase
+    (decrease) the specified Backlight Control value.
+
+    The SH byte defines whether operation should be performed as a
+    white adjustment or as a red / green or blue backlight adjustment
+    when these are separate light sources (e.g. LEDs)
+
+    When read, the MH-Ml bytes contain the flags corresponding to
+    those functions supported by the display. The SH-SL bytes contain
+    the bit field with the appropriate bit set to indicate the current status
+    of the display.
+
+    The following table defines the SH byte, and the MH byte for read
+    operations only.
+
+    |---------------|---------------------------|
+    | Byte: SH / MH |                           |
+    |---------------|---------------------------|
+    | 0x00          | A white adjustment        |
+    | 0x01          | A red adjustment          |
+    | 0x02          | A green adjustment        |
+    | 0x03          | A blue adjustment         |
+    | ≥ 0x04        | Reserved, must be ignored |
+    |-------------------------------------------|
+
+    NOTE: The adjustment range (0-255) will be mapped to the
+    actual adjustment range defined by the display manufacturer. A
+    value of 0 corresponds to the lowest value and 255 the highest
+    value.
+- code: 0x14
+  name: Select Color Preset
+  type: rw
+  function: nc
+  description: >-
+    Select a specified color temperature. This is a 2 byte value, the MH
+    byte defines the tolerance associated with any preset ... this is fixed
+    by the display manufacturer. If no tolerance level is specified, the
+    presets must be interpreted as relative values supporting a scale
+    which can move to warmer (lower color temperature) or cooler
+    (higher color temperature).
+
+    |----------------------------------------------------------------|
+    | Byte: MH |                                                     |
+    |----------|-----------------------------------------------------|
+    | 0x00     | No tolerance is specified, treat as relative scale. |
+    | 0x01     | A tolerance of 1% is specified                      |
+    | 0x02     | A tolerance of 2% is specified                      |
+    | 0x03     | ...                                                 |
+    | 0x09     | A tolerance of 9% is specified                      |
+    | 0x0A     | A tolerance of 10% is specified                     |
+    | ≥ 0x0B   | Reserved, must be ignored                           |
+    |----------------------------------------------------------------|
+
+    |----------------------------------------------------------------|
+    | Byte: SL | If MH byte != 0x00    | If MH byte = 0x00           |
+    |----------|-----------------------|-----------------------------|
+    | 0x00     | Reserved, must be     | Reserved, must be           |
+    |          | ignored               | ignored                     |
+    | 0x01     | sRGB                  | sRGB                        |
+    | 0x02     | Display native        | Display native              |
+    | 0x03     |  4000K                | Warmer                      |
+    | 0x04     |  5000K                | ...                         |
+    | 0x05     |  6500K                | ...                         |
+    | 0x06     |  7500K                | ...                         |
+    | 0x07     |  8200K                | ...                         |
+    | 0x08     |  9300K                | ...                         |
+    | 0x09     | 10000K                | ...                         |
+    | 0x0A     | 11500K                | Cooler                      |
+    | 0x0B     | User 1                | User 1                      |
+    | 0x0C     | User 2                | User 2                      |
+    | 0x0D     | User 3                | User 3                      |
+    | >= 0x0E  | Reserved, must be     | Reserved, must be           |
+    |          | ignored               | ignored                     |
+    |----------------------------------------------------------------|
+
+    NOTE: In all cases a read operation must return the nominal color
+    temperature and tolerance associated with the value.
+
+    Setting 0x14 to User 1, 2, or 3, recalls values for and enables VCP
+    codes 0x0B and 0x0C. In addition all VCP registers must reflect the
+    register change required to match the color change. Consider 0x16
+    0x18 0x1A 0x6C 0x6E and 0x70. These changes must be reported using
+    VCP 0x02 and 0x52.
+
+    Example:
+    A tolerance specified as 5% and preset 0x09 is selected then color
+    temperature is specified as 10000K +/- 5%.
+- code: 0x16
+  name: Video Gain (Drive) Red
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the
+    luminance of red pixels.
+
+    The value returned must be an indication of the actual red gain at
+    the current color temperature and not be normalized.
+- code: 0x17
+  name: User Color Vision Compensation
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the
+    degree of compensation.
+
+    NOTE: This is intended to help user suffering from the form of
+    color deficiency in which red colors are poorly seen.
+- code: 0x18
+  name: Video Gain (Drive) Green
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the
+    luminance of green pixels.
+
+    The value returned must be an indication of the actual green gain at
+    the current color temperature and not be normalized.
+- code: 0x1A
+  name: Video Gain (Drive) Blue
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the
+    luminance of blue pixels.
+
+    The value returned must be an indication of the actual blue gain at
+    the current color temperature and not be normalized.
+- code: 0x1C
+  name: Focus
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will adjust the focus of the image.
+- code: 0x1E
+  name: Auto Setup
+  type: rw
+  function: nc
+  description: >-
+    Perform auto setup function (H/V position, clock, clock phase, A/D
+    converter, etc.)
+
+    |----------|-----------------------------------------|
+    | Byte: SL |                                         |
+    |----------|-----------------------------------------|
+    | 0x00     | Auto setup is not active                |
+    | 0x01     | Perform / performing auto setup         |
+    | 0x02     | Enable continuous / periodic auto setup |
+    | ≥ 0x03   | Reserved, must be ignored               |
+    |----------------------------------------------------|
+
+    NOTE: A value of 0x02 (when supported) must cause the display to
+    either continuously or periodically (event or timer driven) perform
+    an auto setup. Cancel by writing a value of either 0x01 or 0x00.
+- code: 0x1F
+  name: Auto Color Setup
+  type: rw
+  function: nc
+  description: >-
+    Perform auto color setup function (R / G / B gain and offset, A/D
+    setup, etc.)
+
+    |----------|-----------------------------------------|
+    | Byte: SL |                                         |
+    |----------|-----------------------------------------|
+    | 0x00     | Auto setup is not active                |
+    | 0x01     | Perform / performing auto setup         |
+    | 0x02     | Enable continuous / periodic auto setup |
+    | ≥ 0x03   | Reserved, must be ignored               |
+    |----------------------------------------------------|
+
+    NOTE: A value of 0x02 (when supported) must cause the display to
+    either continuously or periodically (event or timer driven) perform
+    an auto setup. Cancel by writing a value of either 0x01 or 0x00.
+- code: 0x20
+  name: Horizontal Position (Phase)
+  type: rw
+  function: c
+- code: 0x22
+  name: Horizontal Size
+  type: rw
+  function: c
+- code: 0x24
+  name: Horizontal Pincushion
+  type: rw
+  function: c
+- code: 0x26
+  name: Horizontal Pincushion Balance
+  type: rw
+  function: c
+- code: 0x28
+  name: Horizontal Convergence RB
+  type: rw
+  function: c
+- code: 0x29
+  name: Horizontal Convergence MG
+  type: rw
+  function: c
+- code: 0x2A
+  name: Horizontal Linearity
+  type: rw
+  function: c
+- code: 0x2C
+  name: Horizontal Linearity Balance
+  type: rw
+  function: c
+- code: 0x2E
+  name: Gray Scale Expansion
+  type: rw
+  function: nc
+  description: >-
+    Expands the gray scale either in the near white region or the near
+    black region (or both).
+
+    |--------------------------------------|
+    | Byte: SH | Near white region         |
+    |----------|---------------------------|
+    | 0x00     | No white region expansion |
+    | 0x01     | First level of expansion  |
+    | 0x02     | Second level of expansion |
+    | 0x03     | Third level of expansion  |
+    | ≥ 0x04   | Reserved, must be ignored |
+    |--------------------------------------|
+
+    |--------------------------------------|
+    | Byte: SL | Near black region         |
+    |----------|---------------------------|
+    | 0x00     | No black region expansion |
+    | 0x01     | First level of expansion  |
+    | 0x02     | Second level of expansion |
+    | 0x03     | Third level of expansion  |
+    | ≥ 0x04   | Reserved, must be ignored |
+    |--------------------------------------|
+- code: 0x30
+  name: Vertical Position (Phase)
+  type: rw
+  function: c
+- code: 0x32
+  name: Vertical Size
+  type: rw
+  function: c
+- code: 0x34
+  name: Vertical Pincushion
+  type: rw
+  function: c
+- code: 0x36
+  name: Vertical Pincushion Balance
+  type: rw
+  function: c
+- code: 0x38
+  name: Vertical Convergence RB
+  type: rw
+  function: c
+- code: 0x39
+  name: Vertical Convergence MG
+  type: rw
+  function: c
+- code: 0x3A
+  name: Vertical Linearity
+  type: rw
+  function: c
+- code: 0x3C
+  name: Vertical Linearity Balance
+  type: rw
+  function: c
+- code: 0x3E
+  name: Clock Phase
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the phase
+    shift of the sampling clock.
+- code: 0x40
+  name: Horizontal Parallelogram
+  type: rw
+  function: c
+- code: 0x41
+  name: Vertical Parallelogram
+  type: rw
+  function: c
+- code: 0x42
+  name: Horizontal Keystone
+  type: rw
+  function: c
+- code: 0x43
+  name: Vertical Keystone
+  type: rw
+  function: c
+- code: 0x44
+  name: Rotation
+  type: rw
+  function: c
+- code: 0x46
+  name: Top Corner Flare
+  type: rw
+  function: c
+- code: 0x48
+  name: Top Corner Hook
+  type: rw
+  function: c
+- code: 0x4A
+  name: Bottom Corner Flare
+  type: rw
+  function: c
+- code: 0x4C
+  name: Bottom Corner Hook
+  type: rw
+  function: c
+- code: 0x52
+  name: Active Control
+  type: ro
+  function: nc
+- code: 0x54
+  name: Performance Preservation
+  type: rw
+  function: nc
+- code: 0x56
+  name: Horizontal Moiré
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value controls the horizontal picture
+    moiré cancellation.
+- code: 0x58
+  name: Vertical Moiré
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value controls the vertical picture moiré
+    cancellation.
+- code: 0x59
+  name: 6 Axis Saturation Control Red
+  type: rw
+  function: c
+  description: >-
+    Adjust the red saturation for 6-axis color
+
+    |-------------------------------------------------|
+    | Byte: SL |                                      |
+    |----------|--------------------------------------|
+    | > 0x7F   | Causes an increase in red saturation |
+    | 0x7F     | The nominal (default) value          |
+    | < 0x7F   | Causes a decrease in red saturation  |
+    |-------------------------------------------------|
+
+    If set = 0x7F then display must make no change to the red saturation
+    of the incoming signal.
+
+    If set != 0x7F , then writing a value = 0x7F must cause the display to
+    return to its nominal (default) setting for red saturation.
+
+    The +/- 0x7F range must be linearly mapped to the actual adjustment
+    range.
+- code: 0x5A
+  name: 6 Axis Saturation Control Yellow
+  type: rw
+  function: c
+  description: >-
+    Adjust the yellow saturation for 6-axis color
+
+    |----------------------------------------------------|
+    | Byte: SL |                                         |
+    |----------|-----------------------------------------|
+    | > 0x7F   | Causes an increase in yellow saturation |
+    | 0x7F     | The nominal (default) value             |
+    | < 0x7F   | Causes a decrease in yellow saturation  |
+    |----------------------------------------------------|
+
+    If set = 0x7F then display must make no change to the yellow
+    saturation of the incoming signal.
+
+    If set != 0x7F , then writing a value = 0x7F must cause the display to
+    return to its nominal (default) setting for yellow saturation.
+    
+    The +/- 0x7F range must be linearly mapped to the actual adjustment
+    range.
+- code: 0x5B
+  name: 6 Axis Saturation Control Green
+  type: rw
+  function: c
+  description: >-
+    Adjust the green saturation for 6-axis color
+
+    |---------------------------------------------------|
+    | Byte: SL |                                        |
+    |----------|----------------------------------------|
+    | > 0x7F   | Causes an increase in green saturation |
+    | 0x7F     | The nominal (default) value            |
+    | < 0x7F   | Causes a decrease in green saturation  |
+    |---------------------------------------------------|
+
+    If set = 0x7F then display must make no change to the green
+    saturation of the incoming signal.
+
+    If set != 0x7F , then writing a value = 0x7F must cause the display to
+    return to its nominal (default) setting for green saturation.
+    
+    The +/- 0x7F range must be linearly mapped to the actual adjustment
+    range.
+- code: 0x5C
+  name: 6 Axis Saturation Control Cyan
+  type: rw
+  function: c
+  description: >-
+    Adjust the cyan saturation for 6-axis color
+
+    |----------------------------------------------------|
+    | Byte: SL |                                         |
+    |----------|-----------------------------------------|
+    | > 0x7F   | Causes an increase in cyan saturation   |
+    | 0x7F     | The nominal (default) value             |
+    | < 0x7F   | Causes a decrease in cyan saturation    |
+    |----------------------------------------------------|
+
+    If set = 0x7F then display must make no change to the cyan
+    saturation of the incoming signal.
+
+    If set != 0x7F , then writing a value = 0x7F must cause the display to
+    return to its nominal (default) setting for cyan saturation.
+    
+    The +/- 0x7F range must be linearly mapped to the actual adjustment
+    range.
+- code: 0x5D
+  name: 6 Axis Saturation Control Blue
+  type: rw
+  function: c
+  description: >-
+    Adjust the blue saturation for 6-axis color
+
+    |----------------------------------------------------|
+    | Byte: SL |                                         |
+    |----------|-----------------------------------------|
+    | > 0x7F   | Causes an increase in blue saturation   |
+    | 0x7F     | The nominal (default) value             |
+    | < 0x7F   | Causes a decrease in blue saturation    |
+    |----------------------------------------------------|
+
+    If set = 0x7F then display must make no change to the blue
+    saturation of the incoming signal.
+
+    If set != 0x7F , then writing a value = 0x7F must cause the display to
+    return to its nominal (default) setting for blue saturation.
+    
+    The +/- 0x7F range must be linearly mapped to the actual adjustment
+    range.
+- code: 0x5E
+  name: 6 Axis Saturation Control Magenta
+  type: rw
+  function: c
+  description: >-
+    Adjust the magenta saturation for 6-axis color
+
+    |-----------------------------------------------------|
+    | Byte: SL |                                          |
+    |----------|------------------------------------------|
+    | > 0x7F   | Causes an increase in magenta saturation |
+    | 0x7F     | The nominal (default) value              |
+    | < 0x7F   | Causes a decrease in magenta saturation  |
+    |-----------------------------------------------------|
+
+    If set = 0x7F then display must make no change to the magenta
+    saturation of the incoming signal.
+
+    If set != 0x7F , then writing a value = 0x7F must cause the display to
+    return to its nominal (default) setting for magenta saturation.
+    
+    The +/- 0x7F range must be linearly mapped to the actual adjustment
+    range.
+- code: 0x60
+  name: Input Select
+  type: rw
+  function: nc
+- code: 0x62
+  name: Audio Speaker Volume
+  type: rw
+  function: nc
+- code: 0x63
+  name: Speaker Select
+  type: rw
+  function: nc
+- code: 0x64
+  name: Audio Microphone Volume
+  type: rw
+  function: c
+- code: 0x65
+  name: Audio Jack Connection Status
+  type: ro
+  function: nc
+- code: 0x66
+  name: Ambient Light Sensor
+  type: rw
+  function: nc
+- code: 0x6B
+  name: Backlight Level White
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the White
+    backlight level of the image.
+
+    NOTE:
+    1) The actual range of white backlight level over which this control
+    applies is defined by the manufacturer.
+    2) Care should be taken to avoid the situation where the white
+    backlight level ratio approaches 0 ... this may be non-recoverable
+    since user will not be able to see the image.
+- code: 0x6C
+  name: Video Black Level Red
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the black
+    level of the red video.
+- code: 0x6D
+  name: Backlight Level Red
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the Red
+    backlight level of the image.
+
+    NOTE:
+    1) The actual range of red backlight level over which this control
+    applies is defined by the manufacturer.
+    2) Care should be taken to avoid the situation where the red
+    backlight level ratio approaches 0 ... this may be non-recoverable
+    since user will not be able to see the image.
+- code: 0x6E
+  name: Video Black Level Green
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the black
+    level of the green video.
+- code: 0x6F
+  name: Backlight Level Green
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the Green
+    backlight level of the image.
+    
+    NOTE:
+    1) The actual range of green backlight level over which this control
+    applies is defined by the manufacturer.
+    2) Care should be taken to avoid the situation where the green
+    backlight level ratio approaches 0 ... this may be non-recoverable
+    since user will not be able to see the image.
+- code: 0x70
+  name: Video Black Level Blue
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the black
+    level of the blue video.
+- code: 0x71
+  name: Backlight Level Blue
+  type: rw
+  function: c
+  description: >-
+    Increasing (decreasing) this value will increase (decrease) the Blue
+    backlight level of the image.
+    
+    NOTE:
+    1) The actual range of blue backlight level over which this control
+    applies is defined by the manufacturer.
+    2) Care should be taken to avoid the situation where the blue
+    backlight level ratio approaches 0 ... this may be non-recoverable
+    since user will not be able to see the image.
+- code: 0x72
+  name: Gamma
+  type: rw
+  function: nc
+  description: >-
+    This VCP code has two distinct modes, it may be used to select an
+    absolute (within a defined tolerance) value for gamma, or it may be
+    used to select a value of gamma relative to the default gamma of the
+    display.
+
+    The SL byte defines whether the operation should be performed as a
+    white adjustment or as a red / green or blue sub-channel adjustment
+    or if the display should disable all gamma correction.
+    |--------------------------------------------------------|
+    | Byte: SL |                                             |
+    |----------|---------------------------------------------|
+    | 0x00     | A white absolute adjustment                 |
+    | 0x01     | A red absolute adjustment                   |
+    | 0x02     | A green absolute adjustment                 |
+    | 0x03     | A blue absolute adjustment                  |
+    | 0x04     | A white relative adjustment                 |
+    | 0x05     | Disable all gamma correction in the display |
+    | >= 0x06  | Reserved, must be ignored                   |
+    |--------------------------------------------------------|
+
+    NOTE:
+    If a white absolute or relative adjustment is sent to a display with
+    separate red, green and blue sub-channel adjustment capability then
+    the three sub-channels must be adjusted together.
+
+    For absolute adjustments:
+    The SH byte defines the actual operation value as follows:
+    The decimal value of the desired gamma is divided by 100 and then
+    added to a base value of 1.
+
+    Examples:
+    A value of 0 results in a gamma of 1 (linear) {0/100+1=1}
+    A value of 120 results in a gamma of 2.20 {120/100+1=2.20}
+
+    Capability string format:
+    The format of capability string reporting for this VCP is very
+    important, it must be in the following format for displays supporting
+    absolute gamma adjustment:
+
+    1st #: Accuracy of gamma setting as a percentage of requested
+    gamma value (range 00 h (ideal) → 0A h (accuracy is equal to or
+    worse than {requested gamma ± 10%}. A value > 0A h and < FF h
+    indicates that there is no tolerance specified. The value of FF h is
+    reserved.
+
+    2nd #: The native gamma (default) of the display, expressed as the
+    decimal value associated with a particular gamma value
+    e.g. a native gamma of 2.2 would be represented by a decimal value
+    of 120
+
+    3rd # and above:
+    |------------------------------------------------------------|
+    | 3rd #   | Definition of 3rd #     | 4th # & above          |
+    |---------|-------------------------|------------------------|
+    | 0xFF    | Full range of absolute  | Not applicable         |
+    |         | gamma adjustment is     |                        |
+    |         | supported               |                        |
+    | 0xFE    | Full range of absolute  | Not applicable         |
+    |         | gamma adjustment is     |                        |
+    |         | supported AND display   |                        |
+    |         | has ability to bypass   |                        |
+    |         | gamma correction.       |                        |
+    | 0xFD    | Limited range of        | 4th and 5th #s define  |
+    |         | absolute gamma          | the lower and upper    |
+    |         | adjustment is supported | range limits           |
+    |         |                         | respectively           |
+    | 0xFC    | Limited range of        | 4th and 5th #s define  |
+    |         | absolute gamma          | the lower and upper    |
+    |         | adjustment is supported | range limits           |
+    |         | AND display has         | respectively           |
+    |         | ability to bypass       |                        |
+    |         | gamma correction.       |                        |
+    | 0xFB    | Specific absolute       | 4th # and above are    |
+    |         | gamma preset(s) follow  | absolute gamma presets |
+    |         |                         | expressed as the       |
+    |         |                         | decimal value          |
+    |         |                         | associated with a      |
+    |         |                         | particular gamma value |
+    | 0xFA    | Specific absolute       | 4th # and above are    |
+    |         | gamma preset(s) follow  | absolute gamma presets |
+    |         | AND display has         | expressed as the       |
+    |         | ability to bypass       | decimal value          |
+    |         | gamma correction.       | associated with a      |
+    |         |                         | particular gamma value |
+    | <= 0xF9 | Reserved                |------------------------|
+    |-----------------------------------|
+
+    Example 1:
+    72(05 78 FB 50 64 78 8C) indicates that the display has a default
+    gamma of 2.2 and presets of 1.8, 2.0, 2.2 and 2.4 with an accuracy
+    at each preset of +/- 5%
+
+    Example 2:
+    72(02 96 FE 50 A0) indicates that the display has a default gamma
+    of 2.5 and is capable of adjusting the gamma within the range of 1.8
+    to 2.6 with an accuracy of +/- 2%
+
+    For relative adjustments:
+    The SL byte is as previously defined.
+    The SH byte defines the actual operation value:
+    |---------------------------------------------------------|
+    | Byte: SH |                                              |
+    | 0x00     | Display default gamma                        |
+    | 0x01     | Default gamma - 0.1                          |
+    | 0x02     | Default gamma - 0.2                          |
+    | ...      | ...                                          |
+    | 0x09     | Default gamma - 0.9                          |
+    | 0x0A     | Default gamma - 1.0                          |
+    |          |                                              |
+    | 0x11     | Default gamma + 0.1                          |
+    | 0x12     | Default gamma + 0.2                          |
+    | ...      |                                              |
+    | 0x19     | Default gamma + 0.9                          |
+    | 0x1A     | Default gamma + 1.0                          |
+    | 0x20     | Disable all gamma correction in the display. |
+    | >=0x21   | Reserved, must be ignored                    |
+    |---------------------------------------------------------|
+
+    Capability string format:
+
+    The format of capability string reporting for this VCP is very
+    important, it must be of the following format for displays supporting
+    relative gamma adjustment:
+
+    1st #: Set = 0xFF to specify relative adjustment
+
+    2nd #: The native gamma (default) of the display, expressed as the
+    decimal value associated with a particular gamma value
+    e.g. a native gamma of 2.2 would be represented by a decimal value
+    of 120.
+
+    3rd # and above:
+    |-------------------------------------------------------------|
+    | 3rd #   | Definition of 3rd #     | 4th # & above           |
+    |---------|-------------------------|-------------------------|
+    | 0xFF    | Full range of relative  | Not applicable          |
+    |         | gamma adjustment is     |                         |
+    |         | supported               |                         |
+    | 0xFE    | Full range of relative  | Not applicable          |
+    |         | gamma adjustment is     |                         |
+    |         | supported AND display   |                         |
+    |         | has ability to bypass   |                         |
+    |         | gamma correction.       |                         |
+    | 0xFD    | Limited range of        | 4th and 5th #s define   |
+    |         | relative gamma          | the lower and upper     |
+    |         | adjustment is supported | range limits            |
+    |         |                         | respectively.           |
+    |         |                         | NOTE: Undefined         |
+    |         |                         | values in range have no |
+    |         |                         | meaning and must be     |
+    |         |                         | ignored.                |
+    | 0xFC    | Limited range of        | 4th and 5th #s define   |
+    |         | relative gamma          | the lower and upper     |
+    |         | adjustment is supported | range limits            |
+    |         | AND display has         | respectively.           |
+    |         | ability to bypass       | NOTE: Undefined         |
+    |         | gamma correction.       | values in range have no |
+    |         |                         | meaning and must be     |
+    |         |                         | ignored.                |
+    | 0xFB    | Specific relative       | 4th # and above are     |
+    |         | gamma preset(s) follow  | relative gamma          |
+    |         |                         | represented by the      |
+    |         |                         | appropriate value for   |
+    |         |                         | the SL byte as defined  |
+    |         |                         | above.                  |
+    | 0xFA    | Specific relative       | 4 th # and above are    |
+    |         | gamma preset(s) follow  | relative gamma          |
+    |         | AND display has         | represented by the      |
+    |         | ability to bypass       | appropriate value for   |
+    |         | gamma correction.       | the SL byte as defined  |
+    |         |                         | above.                  |
+    | <= 0xF9 | Reserved                |-------------------------|
+    |-----------------------------------|
+
+    Example 3:
+    72(FF 00 01 03 05 07 09 11 13 15 17 19) indicates that the display
+    can make relative adjustments of +/- 0.1, +/- 0.3, +/- 0.5,
+    +/- 0.7 and +/- 0.9.
+
+    Example 4:
+    72(FF 01 FE 05 15) indicates that the display can make relative
+    adjustments up to +/- 0.5 in increments of 0.1
+- code: 0x73
+  name: LUT Size
+  type: ro
+  function: t
+  description: >-
+    Provides the size (number of entries and number of bits / entry) for
+    the Red / Green and Blue LUT in the display
+    |---------------------------------------------|
+    | Byte  | Definition                          |
+    |-------|-------------------------------------|
+    | 0 + 1 | Number of Red LUT entries           |
+    | 2 + 3 | Number of Green LUT entries         |
+    | 4 + 5 | Number of Blue LUT entries          |
+    |   6   | Number of bits / entry in Red LUT   |
+    |   7   | Number of bits / entry in Green LUT |
+    |   8   | Number of bits / entry in Blue LUT  |
+    |---------------------------------------------|
+    NOTE: Support for this command is a prerequisite for support of
+    commands 0x74 and 0x75.
+- code: 0x74
+  name: Single Point LUT Operation
+  type: rw
+  function: t
+  description: >-
+    Allows a single point within a displays color LUT (look up table)
+    to be loaded.
+
+    NOTE: Only the offset called out in the header is used by
+    firmware. The DDC/CI table command offset must be set to zero.
+
+    Write Operation (0xE7)
+    |--------------------------------------|
+    | Byte  | Definition                   |
+    |-------|------------------------------|
+    |   0   | Value = 1 (write operation)  |
+    | 1 + 2 | Offset into the LUT          |
+    | 3 + 4 | Red LUT value to be loaded   |
+    | 5 + 6 | Green LUT value to be loaded |
+    | 7 + 8 | Blue LUT value to be loaded  |
+    |--------------------------------------|
+    Example: E7 74 00 00 value(01) offset offset redLUT redLUT
+    greenLUT greenLUT blueLUT blueLUT
+
+    Read Operation Request (0xE7)
+    |--------------------------------------|
+    | Byte  | Definition                   |
+    |   0   | Value = 2 (read operation)   |
+    | 1 + 2 | Offset into the LUT          |
+    |--------------------------------------|
+    Example E7 74 00 00 value(02) offset offset
+
+    Read Operation Reply (Display reply)
+    |--------------------------------------|
+    | Byte  | Definition                   |
+    | 0 + 1 | Red LUT value read           |
+    | 2 + 3 | Green LUT value read         |
+    | 4 + 5 | Blue LUT value read          |
+    |--------------------------------------|
+    NOTE: If display LUT cannot store 16 bit values then least
+    significant bits must be discarded. Support of VCP 0x73, LUT Size is
+    a prerequisite for this VCP
+- code: 0x75
+  name: Block LUT Operation
+  type: rw
+  function: t
+  description: >-
+    Provides an efficient method for loading multiple values into a
+    displays LUT.
+    
+    NOTE: Only the offset called out in the header is used by
+    firmware. The DDC/CI table command offset must be set to zero.
+
+    Write Operation (0xE7)
+    |--------------------------------------------------|
+    | Byte    | Definition                             |
+    |---------|----------------------------------------|
+    |    0    | Value = 1 (write operation)            |
+    |    1    | Red / Green or Blue LUT follows        |
+    |         | Value = 1 : Red LUT data               |
+    |         | Value = 2 : Green LUT data             |
+    |         | Value = 3 : Blue LUT data              |
+    |  2 + 3  | Number of values to be read            |
+    |  4 + 5  | Offset into Red or Green or Blue LUT   |
+    |  6 + 7  | 1st R or G or B LUT value to be loaded |
+    |  8 + 9  | 2nd R or G or B LUT value to be loaded |
+    | 10 + 11 | 3rd R or G or B LUT value to be loaded |
+    |  >= 12  | Etc.                                   |
+    |--------------------------------------------------|
+
+    Example: E7 74 00 00 value(01) RGBLUT #ofLUTvalues offset
+    offset data data data
+
+    Read Operation Request (0xE7)
+    |----------------------------------------------|
+    | Byte  | Definition                           |
+    |-------|--------------------------------------|
+    |   0   | Value = 2 (read operation)           |
+    |   1   | Red / Green or Blue LUT follow       |
+    |       | Value = 1 : Red LUT data             |
+    |       | Value = 2 : Green LUT data           |
+    |       | Value = 3 : Blue LUT data            |
+    | 2 + 3 | Number of values to be read          |
+    | 4 + 5 | Offset into Red or Green or Blue LUT |
+    |----------------------------------------------|
+
+    Example: E7 74 00 00 value(02) RGBLUT #ofLUTvalues offset
+    offset
+
+    Read Operation Reply (Display reply)
+    |-----------------------------------------------|
+    | Byte  | Definition                            |
+    |-------|---------------------------------------|
+    | 0 + 1 | 1st Red or Green or Blue LUT contents |
+    | 2 + 3 | 2nd Red or Green or Blue LUT contents |
+    | 4 + 5 | 3rd Red or Green or Blue LUT contents |
+    | >= 6  | Etc                                   |
+    |-----------------------------------------------|
+
+    NOTE:
+    If display LUT cannot store 16 bit values then least significant bits
+    must be discarded
+    Support of VCP 0x73, LUT Size, is a prerequisite for this VCP
+- code: 0x76
+  name: Remote Procedure Call
+  type: wo
+  function: t
+- code: 0x78
+  name: Display Identification Data Operation
+  type: ro
+  function: t
+- code: 0x7C
+  name: Adjust Zoom
+  type: rw
+  function: c
+- code: 0x82
+  name: Horizontal Mirror (Flip)
+  type: rw
+  function: nc
+- code: 0x84
+  name: Vertical Mirror (Flip)
+  type: rw
+  function: nc
+- code: 0x86
+  name: Display Scaling
+  type: rw
+  function: nc
+- code: 0x87
+  name: Sharpness
+  type: rw
+  function: c
+- code: 0x88
+  name: Velocity Scan Modulation
+  type: rw
+  function: c
+- code: 0x8A
+  name: Color Saturation
+  type: rw
+  function: c
+- code: 0x8B
+  name: TV-Channel Up/Down
+  type: rw
+  function: c
+- code: 0x8C
+  name: TV-Sharpness
+  type: rw
+  function: c
+- code: 0x8D
+  name: Audio Mute / Screen Blank
+  type: rw
+  function: nc
+- code: 0x8E
+  name: TV-Contrast
+  type: rw
+  function: c
+- code: 0x8F
+  name: Audio Treble
+  type: rw
+  function: nc
+- code: 0x90
+  name: Hue
+  type: rw
+  function: c
+- code: 0x91
+  name: Audio Bass
+  type: rw
+  function: nc
+- code: 0x92
+  name: TV-Black Level / Luminance
+  type: rw
+  function: c
+- code: 0x93
+  name: Audio Balance L/R
+  type: rw
+  function: nc
+- code: 0x94
+  name: Audio Processor Mode
+  type: rw
+  function: nc
+- code: 0x95
+  name: Window Position (TL_X)
+  type: rw
+  function: c
+- code: 0x96
+  name: Window Position (TL_Y)
+  type: rw
+  function: c
+- code: 0x97
+  name: Window Position (BR_X)
+  type: rw
+  function: c
+- code: 0x98
+  name: Window Position (BR_Y)
+  type: rw
+  function: c
+- code: 0x9A
+  name: Window Background
+  type: rw
+  function: c
+- code: 0x9B
+  name: 6 Axis Hue Control Red
+  type: rw
+  function: c
+- code: 0x9C
+  name: 6 Axis Hue Control Yellow
+  type: rw
+  function: c
+- code: 0x9D
+  name: 6 Axis Hue Control Green
+  type: rw
+  function: c
+- code: 0x9E
+  name: 6 Axis Hue Control Cyan
+  type: rw
+  function: c
+- code: 0x9F
+  name: 6 Axis Hue Control Blue
+  type: rw
+  function: c
+- code: 0xA0
+  name: 6 Axis Hue Control Magenta
+  type: rw
+  function: c
+- code: 0xA2
+  name: Auto Setup On / Off
+  type: wo
+  function: nc
+- code: 0xA4
+  name: Window Mask Control
+  type: rw
+  function: t
+- code: 0xA5
+  name: Window Select
+  type: rw
+  function: c
+- code: 0xA6
+  name: Window Size
+  type: rw
+  function: c
+- code: 0xA7
+  name: Window Transparency
+  type: rw
+  function: c
+- code: 0xAA
+  name: Screen Orientation
+  type: ro
+  function: nc
+- code: 0xAC
+  name: Horizontal Frequency
+  type: ro
+  function: c
+- code: 0xAE
+  name: Vertical Frequency
+  type: ro
+  function: c
+- code: 0xB0
+  name: Settings
+  type: wo
+  function: nc
+  description: >-
+    Store/Restore the user saved values for current mode.
+    |-------------------------------------------------------|
+    | Byte: SL |                                            |
+    |----------|--------------------------------------------|
+    | 0x01     | Store current settings in the monitor.     |
+    | 0x02     | Restore factory defaults for current mode. |
+    |          | If no factory defaults exist, then restore |
+    |          | user values for current mode.              |
+    | ≥ 0x03   | Reserved and must be ignored.              |
+    |-------------------------------------------------------|
+- code: 0xB2
+  name: Flat Panel Sub-Pixel Layout
+  type: ro
+  function: nc
+- code: 0xB4
+  name: Source Timing Mode
+  type: rw
+  function: t
+- code: 0xB5
+  name: Source Color Coding
+  type: wo
+  function: nc
+- code: 0xB6
+  name: Display Technology Type
+  type: ro
+  function: nc
+- code: 0xB7
+  name: Monitor Status
+  type: ro
+  function: nc
+- code: 0xB8
+  name: Packet Count
+  type: rw
+  function: c
+- code: 0xB9
+  name: Monitor X Origin
+  type: rw
+  function: c
+- code: 0xBA
+  name: Monitor Y Origin
+  type: rw
+  function: c
+- code: 0xBB
+  name: Header Error Count
+  type: rw
+  function: c
+- code: 0xBC
+  name: Body CRC Error Count
+  type: rw
+  function: c
+- code: 0xBD
+  name: Client ID
+  type: rw
+  function: c
+- code: 0xBE
+  name: Link Control
+  type: rw
+  function: nc
+- code: 0xC0
+  name: Display Usage Time
+  type: ro
+  function: c
+- code: 0xC2
+  name: Display Descriptor Length
+  type: ro
+  function: c
+- code: 0xC3
+  name: Transmit Display Descriptor
+  type: rw
+  function: t
+- code: 0xC4
+  name: Enable Display of Display Descriptor
+  type: rw
+  function: nc
+- code: 0xC6
+  name: Application Enable Key
+  type: ro
+  function: nc
+- code: 0xC7
+  name: Disable Enable Key
+  type: wo
+  function: nc
+- code: 0xC8
+  name: Display Controler ID
+  type: ro
+  function: nc
+- code: 0xC9
+  name: Display Firmware Level
+  type: ro
+  function: c
+- code: 0xCA
+  name: OSD / Button Control
+  type: rw
+  function: nc
+- code: 0xCC
+  name: OSD Language
+  type: rw
+  function: nc
+- code: 0xCD
+  name: Status Indicators (Host)
+  type: rw
+  function: nc
+- code: 0xCE
+  name: Auxiliary Display Size
+  type: ro
+  function: nc
+- code: 0xCF
+  name: Auxiliary Display Data
+  type: wo
+  function: t
+- code: 0xD0
+  name: Output Select
+  type: rw
+  function: nc
+- code: 0xD2
+  name: Assert Tag
+  type: rw
+  function: t
+- code: 0xD7
+  name: Auxiliary Power Output
+  type: rw
+  function: nc
+- code: 0xDE
+  name: Scratch Pad
+  type: rw
+  function: nc
+- code: 0xDA
+  name: Scan Mode
+  type: rw
+  function: nc
+- code: 0xD4
+  name: Stereo Video Mode
+  type: rw
+  function: nc
+- code: 0xD6
+  name: Power Mode
+  type: rw
+  function: nc
+- code: 0xDB
+  name: Image Mode
+  type: rw
+  function: nc
+- code: 0xDC
+  name: Display Application
+  type: rw
+  function: nc
+- code: 0xDF
+  name: VCP Version
+  type: ro
+  function: nc

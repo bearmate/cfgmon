@@ -2,10 +2,11 @@ mod adl;
 mod dll;
 
 use std::ffi::CStr;
-use std::{ffi::CString, sync::Arc};
+use std::sync::Arc;
 
 use adl::{Adl, AdlError};
 use adl_sys::ADL_DISPLAY_DISPLAYINFO_DISPLAYCONNECTED;
+use ddc_ci::{VcpCodeType, VcpFeatureReply};
 use dll::DynamicLibrary;
 
 #[derive(Debug, thiserror::Error)]
@@ -16,8 +17,12 @@ pub enum SystemError {
     AdlError(#[from] AdlError),
     #[error("Failed to get valid response after 5 retries")]
     InvalidResponse,
-    #[error("Monitor responded with invalid capacity string")]
-    InvalidCapacityString(#[from] std::ffi::FromVecWithNulError),
+}
+
+impl Into<ddc_ci::Error> for SystemError {
+    fn into(self) -> ddc_ci::Error {
+        ddc_ci::Error::System(Box::new(self))
+    }
 }
 
 pub type Result<T> = std::result::Result<T, SystemError>;
@@ -86,6 +91,8 @@ pub struct Monitor {
 }
 
 impl Monitor {
+    const MAX_RETRIES: u8 = 5;
+
     pub fn driver_path(&self) -> &str {
         unsafe { CStr::from_ptr(self.adapter.strDriverPath.as_ptr() as _) }
             .to_str()
@@ -130,6 +137,18 @@ impl Monitor {
         checksum
     }
 
+    fn verify_reply_checksum(buf: &mut [u8], len: usize) -> bool {
+        // The checksum is assumed to follow the data
+        let checksum = buf[len];
+
+        // All checksums in replies are calculated with the virtual host address: 0x50.
+        // For easier calculation we overwrite the checksum field and include in our
+        // checksum calculation so we dont have to allocate any new memory.
+        buf[len] = 0x50;
+
+        Self::checksum(&buf[0..(len + 1)]) == checksum
+    }
+
     fn adapter(&self) -> usize {
         self.adapter.iAdapterIndex as usize
     }
@@ -138,7 +157,7 @@ impl Monitor {
         self.display.displayID.iDisplayLogicalIndex as usize
     }
 
-    pub fn get_capabilities(&self) -> Result<Vec<u8>> {
+    pub fn request_capabilities(&self) -> Result<Vec<u8>> {
         let mut caps = Vec::new();
 
         let adapter = self.adapter();
@@ -149,10 +168,9 @@ impl Monitor {
         let mut offset = 0u16;
 
         let mut retries = 0;
-        const MAX_RETRIES: u8 = 5;
 
         loop {
-            if retries == MAX_RETRIES {
+            if retries == Self::MAX_RETRIES {
                 return Err(SystemError::InvalidResponse);
             }
 
@@ -169,12 +187,12 @@ impl Monitor {
             self.adl
                 .get_ddc_block_access(&mut [0x6F], Some(&mut buf), adapter, display)?;
 
-            let [dst, len, op, offset_hi, offset_lo, ..] = buf;
+            let [src, len, op, offset_hi, offset_lo, ..] = buf;
 
             let len = len & 0b0111_1111; // first bit seems to always be set, but not part of length?
             let len = len.wrapping_sub(3); // reduce to length of the capability string
 
-            if dst != 0x6E
+            if src != 0x6E
                 || op != 0xE3
                 || offset != ((offset_hi as u16) << 8 | (offset_lo as u16) << 0)
                 || len > 32
@@ -185,13 +203,7 @@ impl Monitor {
             }
 
             let checksum_pos = 2 /* dst, len */ + 3 /* op, ofsh, ofsl */ + len as usize;
-            let checksum = buf[checksum_pos];
-
-            // the checksum needs to be verified with the virtual host address: 0x50
-            // we already stored the original checksum, so we can overwrite it
-            buf[checksum_pos] = 0x50;
-
-            if checksum != Self::checksum(&buf[0..(checksum_pos + 1)]) {
+            if !Self::verify_reply_checksum(&mut buf, checksum_pos) {
                 // invalid checksum, retry
                 retries += 1;
                 continue;
@@ -217,53 +229,126 @@ impl Monitor {
             offset += len as u16;
         }
 
+        caps.push(b'\0');
+
         Ok(caps)
+    }
+
+    pub fn get_vcp_feature(&self, code: u8) -> Result<Option<VcpFeatureReply>> {
+        let adapter = self.adapter();
+        let display = self.display();
+
+        let mut msg = [0x6E, 0x51, 0x82, 0x01, code, 0];
+        let mut buf = [0; 11];
+
+        msg[5] = Self::checksum(&msg[0..5]);
+
+        for _ in 0..Self::MAX_RETRIES {
+            self.adl
+                .get_ddc_block_access(&mut msg, None, adapter, display)?;
+
+            std::thread::sleep(std::time::Duration::from_millis(40));
+
+            self.adl
+                .get_ddc_block_access(&mut [0x6F], Some(&mut buf), adapter, display)?;
+
+            let [src, len, op, rc, cp, tp, mh, ml, sh, sl, _] = buf;
+
+            if src != 0x6E || len != 0x88 || op != 0x02 || cp != code {
+                // any of the fixed values are wrong, retry
+                continue;
+            }
+
+            if !Self::verify_reply_checksum(&mut buf, 10) {
+                // checksum is wrong, retry
+                continue;
+            }
+
+            if rc == 0 {
+                let code_type = match tp {
+                    0 => VcpCodeType::SetParameter,
+                    1 => VcpCodeType::Momentary,
+                    _ => continue,
+                };
+
+                let maximum_value = ((mh as u16) << 8) | ((ml as u16) << 0);
+                let current_value = ((sh as u16) << 8) | ((sl as u16) << 0);
+
+                return Ok(Some(VcpFeatureReply {
+                    code_type,
+                    maximum_value,
+                    current_value,
+                }));
+            } else if rc == 1 {
+                return Ok(None);
+            } else {
+                continue;
+            }
+        }
+
+        Err(SystemError::InvalidResponse)
+    }
+
+    pub fn set_vcp_feature(&self, code: u8, value: u16) -> Result<()> {
+        let sh = ((value & 0xFF00) >> 8) as u8;
+        let sl = ((value & 0x00FF) >> 0) as u8;
+
+        let mut msg = [0x6E, 0x51, 0x84, 0x03, code, sh, sl];
+
+        self.adl
+            .get_ddc_block_access(&mut msg, None, self.adapter(), self.adapter())?;
+
+        std::thread::sleep(std::time::Duration::from_millis(50));
+
+        Ok(())
+    }
+
+    pub fn get_edid_data(&self) -> Result<Vec<u8>> {
+        let edid_data = self.adl.get_edid_data(self.adapter(), self.display())?;
+        let len = std::cmp::min(edid_data.iEDIDSize as usize, edid_data.cEDIDData.len());
+
+        let mut data = Vec::with_capacity(len);
+        for byte in edid_data.cEDIDData {
+            data.push(byte as u8);
+        }
+
+        Ok(data)
     }
 }
 
 impl ddc_ci::CommandInterface for Monitor {
-    fn get_supported_controls(&self) -> ddc_ci::Result<String> {
-        let mut caps = self
-            .get_capabilities()
-            .map_err(|err| ddc_ci::Error::System(Box::new(err)))?;
-
-        caps.push(b'\0');
-
-        Ok(CString::from_vec_with_nul(caps)
-            .map_err(|err| ddc_ci::Error::System(Box::new(SystemError::from(err))))?
-            .into_string()
-            .unwrap())
+    fn get_vcp_feature(
+        &self,
+        code: ddc_ci::VcpCode,
+    ) -> ddc_ci::Result<Option<ddc_ci::VcpFeatureReply>> {
+        Monitor::get_vcp_feature(self, code).map_err(|err| err.into())
     }
 
-    fn get_max(&self, _code: ddc_ci::VcpCode) -> ddc_ci::Result<u32> {
+    fn set_vcp_feature(&self, code: ddc_ci::VcpCode, value: u16) -> ddc_ci::Result<()> {
+        Monitor::set_vcp_feature(self, code, value).map_err(|err| err.into())
+    }
+
+    fn save_current_settings(&self) -> ddc_ci::Result<()> {
         todo!()
     }
 
-    fn get_possible(&self, _code: ddc_ci::VcpCode) -> ddc_ci::Result<Vec<u32>> {
+    fn request_capabilities(&self) -> ddc_ci::Result<Vec<u8>> {
+        Monitor::request_capabilities(self).map_err(|err| err.into())
+    }
+
+    fn get_timing_report(&self) -> ddc_ci::Result<ddc_ci::TimingMessage> {
         todo!()
     }
 
-    fn get_current(&self, _code: ddc_ci::VcpCode) -> ddc_ci::Result<u32> {
+    fn read_table(&self, _code: ddc_ci::VcpCode) -> ddc_ci::Result<Vec<u8>> {
         todo!()
     }
 
-    fn set_current(&self, _code: ddc_ci::VcpCode, _value: u32) -> ddc_ci::Result<()> {
+    fn write_table(&self, _code: ddc_ci::VcpCode, _value: &[u8]) -> ddc_ci::Result<()> {
         todo!()
     }
 
-    fn get_edid(&self) -> ddc_ci::Result<Vec<u8>> {
-        todo!()
-    }
-
-    fn get_control_relation(&self, _code: ddc_ci::VcpCode) -> ddc_ci::Result<Vec<ddc_ci::VcpCode>> {
-        todo!()
-    }
-
-    fn get_table(&self, _code: ddc_ci::VcpCode) -> ddc_ci::Result<Vec<u8>> {
-        todo!()
-    }
-
-    fn set_table(&self, _command: u8, _value: &[u32]) -> ddc_ci::Result<()> {
-        todo!()
+    fn get_edid_data(&self) -> ddc_ci::Result<Vec<u8>> {
+        Monitor::get_edid_data(self).map_err(|err| err.into())
     }
 }

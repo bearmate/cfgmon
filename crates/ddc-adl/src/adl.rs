@@ -336,7 +336,6 @@ impl Adl {
         Ok(recv_len as usize)
     }
 
-    #[allow(unused)]
     pub fn get_edid_data(&self, adapter_index: usize, display_index: usize) -> AdlResult<EdidData> {
         let mut edid_data = ADLDisplayEDIDData::default();
         unsafe {

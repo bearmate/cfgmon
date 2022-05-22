@@ -1,13 +1,28 @@
 use anyhow::{anyhow, Context, Result};
+use once_cell::sync::OnceCell;
 use structopt::StructOpt;
 
-use ddc::{Backend, Monitor};
-use mccs::caps::Capabilities;
-use mccs::db::{Database, VcpFunction, VcpType};
+use ddc::{Backend, BackendType, Monitor};
+
+use cfgmon::{Capabilities, Database};
 
 #[derive(Debug, StructOpt)]
 #[structopt(name = "cfgmon", about = "Monitor Configuration Tool")]
-enum CfgMon {
+struct CfgMon {
+    /// Backend for monitor access.
+    ///
+    /// If no backend is selected, cfgmon will attempt to chose the best one.
+    ///
+    /// Currently supported: ADL (AMD Display Library), Win32 (Windows Monitor Configuration API)
+    #[structopt(short, long)]
+    backend: Option<BackendType>,
+
+    #[structopt(subcommand)]
+    cmd: CfgMonCmd,
+}
+
+#[derive(Debug, StructOpt)]
+enum CfgMonCmd {
     /// Get the current value of a VCP feature
     Get {
         #[structopt(flatten)]
@@ -43,11 +58,17 @@ struct VcpFeature {
     force: bool,
 }
 
-fn main() -> Result<()> {
-    let opts = CfgMon::from_args();
+static BACKEND: OnceCell<Backend> = OnceCell::new();
 
-    match opts {
-        CfgMon::Get {
+fn main() -> Result<()> {
+    let CfgMon { backend, cmd } = CfgMon::from_args();
+
+    BACKEND
+        .set(Backend::init(backend).context("Failed to initialize backend")?)
+        .unwrap();
+
+    match cmd {
+        CfgMonCmd::Get {
             feature:
                 VcpFeature {
                     monitor,
@@ -55,7 +76,7 @@ fn main() -> Result<()> {
                     force,
                 },
         } => cfgmon_get(monitor, feature, force),
-        CfgMon::Set {
+        CfgMonCmd::Set {
             feature:
                 VcpFeature {
                     monitor,
@@ -64,29 +85,27 @@ fn main() -> Result<()> {
                 },
             value,
         } => cfgmon_set(monitor, feature, force, value),
-        CfgMon::List {
+        CfgMonCmd::List {
             monitor: Some(monitor),
         } => cfgmon_list_vcps(monitor),
-        CfgMon::List { monitor: None } => cfgmon_list_monitors(),
+        CfgMonCmd::List { monitor: None } => cfgmon_list_monitors(),
     }
 }
 
 fn cfgmon_get(monitor: String, feature: String, force: bool) -> Result<()> {
-    let backend = Backend::init();
-
-    let monitor = get_monitor(&backend, &monitor).context("Could not find monitor")?;
+    let monitor = get_monitor(&monitor).context("Could not find monitor")?;
 
     let caps = monitor
         .ci()
-        .get_supported_controls()
+        .request_capabilities()
         .context("Failed to get supported controls")?;
 
     let caps = Capabilities::parse(&caps).context("Capability string could not be parsed")?;
     let db = Database::new(caps.version().context("Missing MCCS version")?);
 
     let code = parse_num(&feature)
-        .or_else(|| caps.find(&feature))
-        .or_else(|| db.find(&feature))
+        .map(|num| num as u8)
+        .or_else(|| caps.find(&feature, Some(&db)))
         .context("Could not identify command code")?;
 
     if !caps.supports(code) && !force {
@@ -97,44 +116,33 @@ fn cfgmon_get(monitor: String, feature: String, force: bool) -> Result<()> {
 
     let value = monitor
         .ci()
-        .get_current(code)
-        .context("Failed to get current command value")?;
+        .get_vcp_feature(code)
+        .context("Failed to get current command value")?
+        .context("Command value is not supported")?
+        .current_value;
 
-    let prefer_dec = db
-        .get(code)
-        .map(|vcp| matches!(vcp.function, VcpFunction::Continuous))
-        .unwrap_or(false);
+    let name = format!("{:#x}", code);
+    let name = db.get_name(code).unwrap_or(&name);
 
-    let name = db
-        .get(code)
-        .map(|vcp| vcp.name.clone())
-        .unwrap_or_else(|| format!("{:#x}", code));
-
-    if prefer_dec {
-        println!("{}: {}", name, value)
-    } else {
-        println!("{}: {:#x}", name, value)
-    };
+    println!("{}: {:#x}", name, value);
 
     Ok(())
 }
 
 fn cfgmon_set(monitor: String, feature: String, force: bool, value: String) -> Result<()> {
-    let backend = Backend::init();
-
-    let monitor = get_monitor(&backend, &monitor).context("Could not find monitor")?;
+    let monitor = get_monitor(&monitor).context("Could not find monitor")?;
 
     let caps = monitor
         .ci()
-        .get_supported_controls()
+        .request_capabilities()
         .context("Failed to get supported controls")?;
 
     let caps = Capabilities::parse(&caps).context("Capability string could not be parsed")?;
     let db = Database::new(caps.version().context("Missing MCCS version")?);
 
     let code = parse_num(&feature)
-        .or_else(|| caps.find(&feature))
-        .or_else(|| db.find(&feature))
+        .map(|num| num as u8)
+        .or_else(|| caps.find(&feature, Some(&db)))
         .context("Could not interpret command code")?;
 
     if !caps.supports(code) && !force {
@@ -144,29 +152,19 @@ fn cfgmon_set(monitor: String, feature: String, force: bool, value: String) -> R
     }
 
     let value = parse_num(&value)
-        .or_else(|| caps.find_value(code, &value))
+        .map(|num| num as u16)
+        .or_else(|| caps.find_value(code, &value, Some(&db)))
         .context("Could not interpret command value")?;
 
     monitor
         .ci()
-        .set_current(code, value as u32)
+        .set_vcp_feature(code, value)
         .context("Failed to set current command value")?;
 
-    let prefer_dec = db
-        .get(code)
-        .map(|vcp| matches!(vcp.function, VcpFunction::Continuous))
-        .unwrap_or(false);
+    let name = format!("{:#x}", code);
+    let name = db.get_name(code).unwrap_or(&name);
 
-    let name = db
-        .get(code)
-        .map(|vcp| vcp.name.clone())
-        .unwrap_or_else(|| format!("{:#x}", code));
-
-    if prefer_dec {
-        println!("{}: {}", name, value)
-    } else {
-        println!("{}: {:#x}", name, value)
-    };
+    println!("{}: {:#x}", name, value);
 
     Ok(())
 }
@@ -196,21 +194,17 @@ fn display_monitor_capabilities(caps: &Capabilities) {
 }
 
 fn cfgmon_list_monitors() -> Result<()> {
-    let backend = Backend::init();
-
-    for (index, monitor) in backend.monitors()?.enumerate() {
+    for (index, monitor) in BACKEND.get().unwrap().monitors()?.enumerate() {
         println!("Display {}: {}", index, monitor.name());
 
         display_monitor_details(&monitor);
 
-        let caps = if let Ok(caps) = monitor.ci().get_supported_controls() {
+        let caps = if let Ok(caps) = monitor.ci().request_capabilities() {
             caps
         } else {
             println!("- DDC/CI: not supported");
             continue;
         };
-
-        println!("- Capabilities: {}", caps);
 
         let caps = Capabilities::parse(&caps).context("Capability string could not be parsed")?;
 
@@ -223,15 +217,13 @@ fn cfgmon_list_monitors() -> Result<()> {
 }
 
 fn cfgmon_list_vcps(monitor: String) -> Result<()> {
-    let backend = Backend::init();
-
-    let monitor = get_monitor(&backend, &monitor).context("Could not find monitor")?;
+    let monitor = get_monitor(&monitor).context("Could not find monitor")?;
 
     display_monitor_details(&monitor);
 
     let caps = monitor
         .ci()
-        .get_supported_controls()
+        .request_capabilities()
         .context("Failed to get supported controls. DDC/CI probably not suported.")?;
 
     let caps = Capabilities::parse(&caps).context("Capability string could not be parsed")?;
@@ -241,37 +233,22 @@ fn cfgmon_list_vcps(monitor: String) -> Result<()> {
 
     println!("- VCP Features:");
 
-    for &code in caps.commands() {
-        let command = db.get(code);
-
-        let code = format!("{:#x}", code);
-        let name = command.map(|vcp| vcp.name.as_str()).unwrap_or("Unknown");
-        let r#type = command
-            .map(|vcp| match vcp.r#type {
-                VcpType::ReadOnly => "RO",
-                VcpType::WriteOnly => "WO",
-                VcpType::ReadWrite => "RW",
-            })
-            .unwrap_or("??");
-        let function = command
-            .map(|vcp| match vcp.function {
-                VcpFunction::Continuous => "C",
-                VcpFunction::NonContinuous => "NC",
-                VcpFunction::Table => "Table",
-            })
-            .unwrap_or("??");
-
-        print!(
-            "|-- {}: {} (Type: {}, Function: {})",
-            code, name, r#type, function
-        );
+    for code in caps.vcps() {
+        let name = db.get_name(code).unwrap_or_else(|| {
+            if code >= 0xE0 {
+                "[Manufacturer Specific]"
+            } else {
+                "[Unknown]"
+            }
+        });
+        println!("|-- {}: {}", code, name);
     }
 
     Ok(())
 }
 
-fn get_monitor(backend: &Backend, id: &str) -> Option<Monitor> {
-    let monitors: Vec<Monitor> = backend.monitors().ok()?.collect();
+fn get_monitor(id: &str) -> Option<Monitor> {
+    let monitors: Vec<Monitor> = BACKEND.get().unwrap().monitors().ok()?.collect();
     let mut index = None;
 
     for (i, monitor) in monitors.iter().enumerate() {
@@ -290,10 +267,10 @@ fn get_monitor(backend: &Backend, id: &str) -> Option<Monitor> {
     index.map(|index| monitors.into_iter().nth(index)).flatten()
 }
 
-fn parse_num(s: &str) -> Option<u8> {
+fn parse_num(s: &str) -> Option<usize> {
     let s = s.trim();
     if s.starts_with("0x") || s.starts_with("0X") {
-        u8::from_str_radix(&s[2..], 16).ok()
+        usize::from_str_radix(&s[2..], 16).ok()
     } else {
         s.parse().ok()
     }

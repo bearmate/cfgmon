@@ -1,7 +1,7 @@
 mod adl;
 mod win32;
 
-use std::{collections::BTreeMap, fmt::Debug};
+use std::{collections::BTreeMap, fmt::Debug, str::FromStr};
 
 use ddc_ci::CommandInterface;
 
@@ -14,17 +14,40 @@ pub trait MonitorInterface: CommandInterface + Debug {
 }
 
 #[derive(Debug)]
+pub enum BackendType {
+    Adl,
+    Win32,
+}
+
+impl FromStr for BackendType {
+    type Err = String;
+
+    fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
+        let backend = s.to_lowercase();
+
+        match backend.as_str() {
+            "adl" | "amd" | "amd display" | "amd display library" => Ok(BackendType::Adl),
+            "win" | "win32" | "windows" | "windows api" => Ok(BackendType::Win32),
+            _ => Err(format!("Unknown Backend Type: {}", s)),
+        }
+    }
+}
+
+#[derive(Debug)]
 pub enum Backend {
     Adl(adl::Backend),
     Win32(win32::Backend),
 }
 
 impl Backend {
-    pub fn init() -> Self {
-        if let Some(adl) = adl::Backend::init() {
-            Backend::Adl(adl)
-        } else {
-            Backend::Win32(win32::Backend::init())
+    pub fn init() -> Result<Self> {
+        Self::init_backend(BackendType::Adl).or_else(|_| Self::init_backend(BackendType::Win32))
+    }
+
+    pub fn init_backend(backend_type: BackendType) -> Result<Self> {
+        match backend_type {
+            BackendType::Adl => Ok(Backend::Adl(adl::Backend::init()?)),
+            BackendType::Win32 => Ok(Backend::Win32(win32::Backend::init()?)),
         }
     }
 

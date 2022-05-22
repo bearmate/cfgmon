@@ -13,6 +13,7 @@ impl MonitorInterface for Monitor {
     }
 
     fn details(&self) -> BTreeMap<String, String> {
+        /*
         let mut details = BTreeMap::new();
 
         let display_manufacturer = self.display_manufacturer().to_string();
@@ -42,6 +43,9 @@ impl MonitorInterface for Monitor {
         }
 
         details
+        */
+
+        BTreeMap::new()
     }
 }
 
@@ -51,9 +55,10 @@ pub struct Backend {
 }
 
 impl Backend {
-    pub fn init() -> Option<Backend> {
-        let adl = ddc_adl::AdlBackend::init().ok()?;
-        Some(Backend { adl })
+    pub fn init() -> Result<Backend> {
+        let adl =
+            ddc_adl::AdlBackend::init().map_err(|err| ddc_ci::Error::System(Box::new(err)))?;
+        Ok(Backend { adl })
     }
 
     pub fn monitors(&self) -> Result<Vec<Monitor>> {
