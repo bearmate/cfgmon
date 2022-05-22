@@ -33,6 +33,10 @@ enum CfgMonCmd {
         #[structopt(flatten)]
         feature: VcpFeature,
 
+        /// Wait until the value can be read back
+        #[structopt(short, long)]
+        wait: bool,
+
         /// VCP feature code value
         #[structopt()]
         value: String,
@@ -83,8 +87,9 @@ fn main() -> Result<()> {
                     feature,
                     force,
                 },
+            wait,
             value,
-        } => cfgmon_set(monitor, feature, force, value),
+        } => cfgmon_set(monitor, feature, force, wait, value),
         CfgMonCmd::List {
             monitor: Some(monitor),
         } => cfgmon_list_vcps(monitor),
@@ -121,15 +126,21 @@ fn cfgmon_get(monitor: String, feature: String, force: bool) -> Result<()> {
         .context("Command value is not supported")?
         .current_value;
 
-    let name = format!("{:#x}", code);
+    let name = format!("0x{:02X}", code);
     let name = db.get_name(code).unwrap_or(&name);
 
-    println!("{}: {:#x}", name, value);
+    println!("{}: 0x{:02X}", name, value);
 
     Ok(())
 }
 
-fn cfgmon_set(monitor: String, feature: String, force: bool, value: String) -> Result<()> {
+fn cfgmon_set(
+    monitor: String,
+    feature: String,
+    force: bool,
+    wait: bool,
+    value: String,
+) -> Result<()> {
     let monitor = get_monitor(&monitor).context("Could not find monitor")?;
 
     let caps = monitor
@@ -161,10 +172,26 @@ fn cfgmon_set(monitor: String, feature: String, force: bool, value: String) -> R
         .set_vcp_feature(code, value)
         .context("Failed to set current command value")?;
 
-    let name = format!("{:#x}", code);
+    if wait {
+        eprintln!("Waiting for value to be updated");
+
+        loop {
+            let current = match monitor.ci().get_vcp_feature(code) {
+                Ok(Some(reply)) => reply.current_value,
+                Err(_) => continue,
+                Ok(None) => return Err(anyhow!("Command value cannot be read")),
+            };
+
+            if current == value {
+                break;
+            }
+        }
+    }
+
+    let name = format!("0x{:02X}", code);
     let name = db.get_name(code).unwrap_or(&name);
 
-    println!("{}: {:#x}", name, value);
+    println!("{}: 0x{:02X}", name, value);
 
     Ok(())
 }
