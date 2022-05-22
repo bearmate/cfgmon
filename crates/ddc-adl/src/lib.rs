@@ -296,7 +296,7 @@ impl Monitor {
         let mut msg = [0x6E, 0x51, 0x84, 0x03, code, sh, sl];
 
         self.adl
-            .get_ddc_block_access(&mut msg, None, self.adapter(), self.adapter())?;
+            .get_ddc_block_access(&mut msg, None, self.adapter(), self.display())?;
 
         std::thread::sleep(std::time::Duration::from_millis(50));
 
