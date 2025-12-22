@@ -11,10 +11,6 @@ impl MonitorInterface for Monitor {
     fn name(&self) -> String {
         self.description().to_string_lossy().into()
     }
-
-    fn details(&self) -> BTreeMap<String, String> {
-        BTreeMap::new()
-    }
 }
 
 #[derive(Debug)]
@@ -27,6 +23,10 @@ impl Backend {
 
     pub fn monitors(&self) -> Result<Vec<Monitor>> {
         ddc_win32::get_monitors().map_err(|err| crate::Error::System(Box::new(err)))
+    }
+
+    pub fn info(&self) -> Result<BTreeMap<String, String>> {
+        Ok(BTreeMap::new())
     }
 }
 

@@ -5,8 +5,9 @@ fn main() {
     let bindings = bindgen::Builder::default()
         .header("wrapper.h")
         .derive_default(true)
-        .dynamic_library_name("ControlLib") // TODO: version? 32bit?
+        .dynamic_library_name("ControlLib")
         .newtype_enum("_ctl_result_t")
+        .newtype_enum("_ctl_device_type_t")
         .generate()
         .expect("Failed to generate IGCL Rust bindings");
 

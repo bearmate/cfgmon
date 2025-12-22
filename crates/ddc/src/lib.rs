@@ -27,6 +27,10 @@ impl Backend {
         self.backend.name()
     }
 
+    pub fn info(&self) -> BTreeMap<String, String> {
+        self.backend.info().unwrap_or(BTreeMap::new())
+    }
+
     pub fn monitors(&self) -> Result<impl Iterator<Item = Monitor>> {
         self.backend.monitors()
     }
@@ -40,8 +44,11 @@ impl Monitor {
     pub fn name(&self) -> String {
         self.mi().name()
     }
-    pub fn details(&self) -> BTreeMap<String, String> {
-        self.mi().details()
+    pub fn adapter_details(&self) -> BTreeMap<&'static str, String> {
+        self.mi().adapter_details()
+    }
+    pub fn monitor_details(&self) -> BTreeMap<&'static str, String> {
+        self.mi().monitor_details()
     }
 
     pub fn ci(&self) -> &dyn CommandInterface {

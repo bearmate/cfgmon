@@ -1,9 +1,10 @@
 mod igcl;
 
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use igcl::{Igcl, Result};
 
+#[derive(Debug)]
 pub struct IgclBackend {
     igcl: Arc<Igcl>,
 }
@@ -16,6 +17,10 @@ impl IgclBackend {
         })
     }
 
+    pub fn info(&self) -> Result<BTreeMap<String, String>> {
+        Ok(self.igcl.info()?)
+    }
+
     pub fn get_monitors(&self) -> Result<Vec<Monitor>> {
         let mut vec = Vec::new();
 
@@ -24,35 +29,43 @@ impl IgclBackend {
 
             for display in adapter.enumerate_monitors()? {
                 vec.push(Monitor {
-                    igcl: self.igcl.clone(),
+                    _igcl: self.igcl.clone(),
                     adapter: adapter.clone(),
                     display,
                 });
             }
         }
 
-        todo!()
+        Ok(vec)
     }
 }
 
+#[derive(Debug)]
 pub struct Monitor {
-    igcl: Arc<Igcl>,
-    adapter: Arc<igcl::Adapter>,
-    display: igcl::Display,
+    _igcl: Arc<Igcl>,
+    pub adapter: Arc<igcl::Adapter>,
+    pub display: igcl::Display,
+}
+
+impl Monitor {
+    pub fn name(&self) -> String {
+        // TODO
+        "IGCL Monitor".to_string()
+    }
 }
 
 impl ddc_ci::CommandInterface for Monitor {
     fn get_vcp_feature(
         &self,
-        code: ddc_ci::VcpCode,
+        _code: ddc_ci::VcpCode,
     ) -> ddc_ci::Result<Option<ddc_ci::VcpFeatureReply>> {
         todo!()
     }
 
     fn set_vcp_feature(
         &self,
-        code: ddc_ci::VcpCode,
-        value: ddc_ci::VcpValue,
+        _code: ddc_ci::VcpCode,
+        _value: ddc_ci::VcpValue,
     ) -> ddc_ci::Result<()> {
         todo!()
     }
@@ -69,11 +82,11 @@ impl ddc_ci::CommandInterface for Monitor {
         todo!()
     }
 
-    fn read_table(&self, code: ddc_ci::VcpCode) -> ddc_ci::Result<Vec<u8>> {
+    fn read_table(&self, _code: ddc_ci::VcpCode) -> ddc_ci::Result<Vec<u8>> {
         todo!()
     }
 
-    fn write_table(&self, code: ddc_ci::VcpCode, value: &[u8]) -> ddc_ci::Result<()> {
+    fn write_table(&self, _code: ddc_ci::VcpCode, _value: &[u8]) -> ddc_ci::Result<()> {
         todo!()
     }
 

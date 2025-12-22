@@ -12,8 +12,7 @@ impl MonitorInterface for Monitor {
         self.display_name().to_string()
     }
 
-    fn details(&self) -> BTreeMap<String, String> {
-        /*
+    fn adapter_details(&self) -> BTreeMap<&'static str, String> {
         let mut details = BTreeMap::new();
 
         let display_manufacturer = self.display_manufacturer().to_string();
@@ -24,28 +23,25 @@ impl MonitorInterface for Monitor {
         let adapter_driver = self.driver_path().to_string();
 
         if !display_manufacturer.is_empty() {
-            details.insert("Manufacturer".to_string(), display_manufacturer);
+            details.insert("Manufacturer", display_manufacturer);
         }
         if !adapter.is_empty() {
-            details.insert("Adapter".to_string(), adapter);
+            details.insert("Adapter", adapter);
         }
         if !adapter_display.is_empty() {
-            details.insert("Adapter Display".to_string(), adapter_display);
+            details.insert("Adapter Display", adapter_display);
         }
         if !adapter_pnp_id.is_empty() {
-            details.insert("Adapter PnP ID".to_string(), adapter_pnp_id);
+            details.insert("Adapter PnP ID", adapter_pnp_id);
         }
         if !adapter_udid.is_empty() {
-            details.insert("Adapter UDID".to_string(), adapter_udid);
+            details.insert("Adapter UDID", adapter_udid);
         }
         if !adapter_driver.is_empty() {
-            details.insert("Adapter Driver".to_string(), adapter_driver);
+            details.insert("Adapter Driver", adapter_driver);
         }
 
         details
-        */
-
-        BTreeMap::new()
     }
 }
 
@@ -64,6 +60,12 @@ impl Backend {
     pub fn monitors(&self) -> Result<Vec<Monitor>> {
         self.adl
             .get_monitors()
+            .map_err(|err| crate::Error::System(Box::new(err)))
+    }
+
+    pub fn info(&self) -> Result<BTreeMap<String, String>> {
+        self.adl
+            .info()
             .map_err(|err| crate::Error::System(Box::new(err)))
     }
 }

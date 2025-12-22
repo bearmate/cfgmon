@@ -22,6 +22,5 @@ members = [
 [dependencies]
 anyhow = "1.0"
 structopt = "0.3"
-once_cell = "1.10"
 ddc = { path = "./crates/ddc" }
 mccs = { path = "./crates/mccs" }

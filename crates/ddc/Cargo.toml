@@ -8,4 +8,5 @@ edition = "2021"
 [dependencies]
 ddc-ci = { path = "../ddc-ci" }
 ddc-adl = { path = "../backend/ddc-adl" }
+ddc-igcl = { path = "../backend/ddc-igcl" }
 ddc-win32 = { path = "../backend/ddc-win32" }

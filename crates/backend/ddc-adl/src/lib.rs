@@ -1,7 +1,7 @@
 mod adl;
 
-use std::ffi::CStr;
 use std::sync::Arc;
+use std::{collections::BTreeMap, ffi::CStr};
 
 use adl::{Adl, AdlError};
 use adl_sys::ADL_DISPLAY_DISPLAYINFO_DISPLAYCONNECTED;
@@ -39,6 +39,10 @@ impl AdlBackend {
         let adl = Adl::init(library)?;
 
         Ok(AdlBackend { adl: Arc::new(adl) })
+    }
+
+    pub fn info(&self) -> Result<BTreeMap<String, String>> {
+        Ok(BTreeMap::new())
     }
 
     pub fn get_monitors(&self) -> Result<Vec<Monitor>> {
