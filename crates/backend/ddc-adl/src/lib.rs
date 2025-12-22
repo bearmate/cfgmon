@@ -1,5 +1,4 @@
 mod adl;
-mod dll;
 
 use std::ffi::CStr;
 use std::sync::Arc;
@@ -11,8 +10,8 @@ use dll::DynamicLibrary;
 
 #[derive(Debug, thiserror::Error)]
 pub enum SystemError {
-    #[error("A Windows error has occured in the ADL backend")]
-    WindowsError(#[from] windows::core::Error),
+    #[error("A DLL load error has occured in the ADL backend")]
+    DllLoadError(#[from] dll::Error),
     #[error("An ADL error has occured in the ADL backend")]
     AdlError(#[from] AdlError),
     #[error("Failed to get valid response after 5 retries")]
@@ -293,8 +292,10 @@ impl Monitor {
         let sh = ((value & 0xFF00) >> 8) as u8;
         let sl = ((value & 0x00FF) >> 0) as u8;
 
-        let mut msg = [0x6E, 0x51, 0x84, 0x03, code, sh, sl];
+        let mut msg = [0x6E, 0x51, 0x84, 0x03, code, sh, sl, 0];
+        msg[7] = Self::checksum(&msg[0..7]);
 
+        // TODO: doesn't seem to work?
         self.adl
             .get_ddc_block_access(&mut msg, None, self.adapter(), self.display())?;
 

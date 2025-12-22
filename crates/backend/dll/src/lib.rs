@@ -1,14 +1,17 @@
 use std::ffi::CString;
 
-use windows::core::PCSTR;
 use windows::Win32::Foundation::{FARPROC, HINSTANCE};
 use windows::Win32::System::LibraryLoader::{FreeLibrary, GetProcAddress, LoadLibraryA};
+use windows::core::PCSTR;
+
+pub type Error = windows::core::Error;
+pub type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub struct DynamicLibrary(HINSTANCE);
 
 impl DynamicLibrary {
-    pub fn load(filename: &str) -> windows::core::Result<DynamicLibrary> {
+    pub fn load(filename: &str) -> Result<DynamicLibrary> {
         let filename = CString::new(filename).expect("Invalid library filename");
         let filename = PCSTR(filename.as_ptr() as _);
 

@@ -6,13 +6,7 @@ edition = "2021"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-adl-sys = { path = "../adl-sys" }
-ddc-ci = { path = "../ddc-ci" }
+adl-sys = { path = "../sys/adl-sys" }
+ddc-ci = { path = "../../ddc-ci" }
+dll = { path = "../dll" }
 thiserror = "1.0"
-
-[dependencies.windows]
-version = "0.36"
-features = [
-    "Win32_System_LibraryLoader",
-    "Win32_Foundation"
-]

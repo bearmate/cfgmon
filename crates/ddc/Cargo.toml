@@ -7,5 +7,5 @@ edition = "2021"
 
 [dependencies]
 ddc-ci = { path = "../ddc-ci" }
-ddc-adl = { path = "../ddc-adl" }
-ddc-win32 = { path = "../ddc-win32" }
+ddc-adl = { path = "../backend/ddc-adl" }
+ddc-win32 = { path = "../backend/ddc-win32" }

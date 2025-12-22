@@ -7,11 +7,14 @@ edition = "2021"
 
 [workspace]
 members = [
-    "crates/adl-sys",
+    "crates/backend/sys/adl-sys",
+    "crates/backend/sys/igcl-sys",
+    "crates/backend/ddc-adl",
+    "crates/backend/dll",
+    "crates/backend/ddc-igcl",
+    "crates/backend/ddc-win32",
     "crates/ddc",
     "crates/ddc-ci",
-    "crates/ddc-adl",
-    "crates/ddc-win32",
     "crates/mccs",
     "crates/mccs-db",
 ]
@@ -22,4 +25,3 @@ structopt = "0.3"
 once_cell = "1.10"
 ddc = { path = "./crates/ddc" }
 mccs = { path = "./crates/mccs" }
-

@@ -3,12 +3,13 @@ use std::num::NonZeroI32;
 use std::os::raw::*;
 
 use adl_sys::{ADLDisplayEDIDData, ADLDisplayInfo, LPAdapterInfo, ADL_MAIN_MALLOC_CALLBACK};
+use adl_sys::{ADL_DDC_OPTION_SENDTOIMMEDIATEDEVICE, ADL_DDC_OPTION_SWITCHDDC2};
 
 pub use adl_sys::ADLDisplayEDIDData as EdidData;
 pub use adl_sys::ADLDisplayInfo as DisplayInfo;
 pub use adl_sys::AdapterInfo;
 
-use crate::dll::DynamicLibrary;
+use dll::DynamicLibrary;
 
 #[derive(Debug)]
 #[repr(transparent)]
@@ -311,7 +312,7 @@ impl Adl {
     ) -> AdlResult<usize> {
         let adapter_index = adapter_index as c_int;
         let display_index = display_index as c_int;
-        let option = 0;
+        let option = (ADL_DDC_OPTION_SWITCHDDC2 | ADL_DDC_OPTION_SENDTOIMMEDIATEDEVICE) as i32;
         let command_index = 0;
         let send_len = send_msg.len() as c_int;
         let send_msg = send_msg.as_mut_ptr() as *mut c_char;
